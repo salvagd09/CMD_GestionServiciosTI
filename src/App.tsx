@@ -52,9 +52,10 @@ const RUTAS: Ruta[] = [
 ]
 
 function Enrutador() {
-  const { user, puede } = useApp()
+  const { user, puede, cargando, recuperacion } = useApp()
   const { path } = useRoute()
-  if (!user) return <Login />
+  if (cargando) return <div className="pantalla-carga" role="status"><span className="spinner" /> Cargando datos de la empresa…</div>
+  if (!user || recuperacion) return <Login />
   let contenido: ReactNode = <Vacio icono="search" texto="La página solicitada no existe." />
   for (const r of RUTAS) {
     const p = match(r.patron, path)

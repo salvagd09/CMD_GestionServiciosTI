@@ -4,16 +4,16 @@ import { Campo, Modal } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
 import { normalizar } from '../../core/format'
 import type { Cliente } from '../../core/types'
-import { guardarCliente, type ClienteInput } from '../../services/clientes'
+import type { ClienteInput } from '../../services/clientes'
 
 const vacio: ClienteInput = { tipoDoc: 'DNI', numDoc: '', nombre: '', telefono: '', email: '', direccion: '', distrito: '', notas: '' }
 
 export function ClienteFormModal({ cliente, onClose, onSaved }: { cliente?: Cliente; onClose: () => void; onSaved?: (id: string) => void }) {
-  const { run } = useApp()
+  const { ejecutar } = useApp()
   const [f, setF] = useState<ClienteInput>(cliente ? { ...cliente } : vacio)
   const set = <K extends keyof ClienteInput>(k: K, v: ClienteInput[K]) => setF((x) => ({ ...x, [k]: v }))
-  const guardar = () => {
-    const id = run((db, ctx) => guardarCliente(db, ctx, f), cliente ? 'Cliente actualizado.' : 'Cliente registrado.')
+  const guardar = async () => {
+    const id = await ejecutar((a) => a.guardarCliente(f), cliente ? 'Cliente actualizado.' : 'Cliente registrado.')
     if (typeof id === 'string') { onSaved?.(id); onClose() }
   }
   return (

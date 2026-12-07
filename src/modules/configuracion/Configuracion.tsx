@@ -6,10 +6,11 @@ import { useApp } from '../../core/AppContext'
 import { PLANES, soles } from '../../core/format'
 import { PLANES_DETALLE } from '../../core/permissions'
 import type { Database, PlanId } from '../../core/types'
-import { cambiarPlan, usuariosActivos } from '../../services/usuarios'
+import { usuariosActivos } from '../../services/usuarios'
 
 export default function Configuracion() {
-  const { db, run, restaurarDemo, importar, notify } = useApp()
+  const { db, modo, ejecutar, restaurarDemo, importar, notify } = useApp()
+  const enLinea = modo === 'supabase'
   const archivo = useRef<HTMLInputElement>(null)
   const planes = Object.keys(PLANES_DETALLE) as PlanId[]
   const si = (b: boolean) => (b ? <Icon name="check" size={16} /> : <span className="texto-sec">—</span>)
@@ -49,18 +50,26 @@ export default function Configuracion() {
             </dl>
           </Caja>
           <Caja titulo="Copias de seguridad" chico>
-            <p className="texto-sec" style={{ marginTop: 0 }}>En producción el proveedor realiza respaldos automáticos. Aquí puedes descargar una copia manual.</p>
+            <p className="texto-sec" style={{ marginTop: 0 }}>
+              {enLinea
+                ? 'Los datos están en la base PostgreSQL de Supabase. Descarga periódicamente una copia de los datos de tu empresa; el proveedor gestiona además los respaldos completos de la base.'
+                : 'En producción el proveedor realiza respaldos automáticos. Aquí puedes descargar una copia manual.'}
+            </p>
             <div className="grid" style={{ gap: 10 }}>
               <button className="btn azul" onClick={descargar}><Icon name="download" size={15} /> Descargar respaldo</button>
-              <button className="btn borde" onClick={() => archivo.current?.click()}><Icon name="upload" size={15} /> Restaurar respaldo</button>
-              <button className="btn texto" onClick={() => confirm('¿Restaurar los datos de demostración? Se perderán los cambios realizados.') && restaurarDemo()}><Icon name="refresh" size={15} /> Restaurar datos demo</button>
-              <input ref={archivo} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restaurar(f); e.target.value = '' }} />
+              {!enLinea && <>
+                <button className="btn borde" onClick={() => archivo.current?.click()}><Icon name="upload" size={15} /> Restaurar respaldo</button>
+                <button className="btn texto" onClick={() => confirm('¿Restaurar los datos de demostración? Se perderán los cambios realizados.') && restaurarDemo()}><Icon name="refresh" size={15} /> Restaurar datos demo</button>
+                <input ref={archivo} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restaurar(f); e.target.value = '' }} />
+              </>}
             </div>
           </Caja>
         </aside>
 
         <div>
-          <Aviso titulo="Demostración">El cambio de plan se simula aquí para mostrar cómo varían los límites de usuarios y los reportes habilitados.</Aviso>
+          {enLinea
+            ? <Aviso titulo="Suscripción">El cambio de plan se aplica de inmediato a los límites de usuarios y reportes, y queda registrado en la auditoría.</Aviso>
+            : <Aviso titulo="Demostración">El cambio de plan se simula aquí para mostrar cómo varían los límites de usuarios y los reportes habilitados.</Aviso>}
           <div className="tabla-wrap">
             <table className="tabla">
               <thead>
@@ -86,7 +95,7 @@ export default function Configuracion() {
                   {planes.map((p) => (
                     <td key={p} style={{ textAlign: 'center' }}>
                       {p === db.empresa.plan ? <span className="texto-sec">Plan vigente</span>
-                        : PLANES_DETALLE[p].disponible ? <button className="btn chico azul" onClick={() => run((d, c) => cambiarPlan(d, c, p), `Plan cambiado a ${PLANES[p]}.`)}>Cambiar</button>
+                        : PLANES_DETALLE[p].disponible ? <button className="btn chico azul" onClick={() => ejecutar((a) => a.cambiarPlan(p), `Plan cambiado a ${PLANES[p]}.`)}>Cambiar</button>
                         : <Badge tono="gris">Próximamente</Badge>}
                     </td>
                   ))}

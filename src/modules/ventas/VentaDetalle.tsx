@@ -6,11 +6,11 @@ import { Aviso, Caja, CanalTag, Campo, Modal, TituloPagina, Vacio } from '../../
 import { nombreDe, useApp } from '../../core/AppContext'
 import { DESTINOS, fecha, fechaHora, METODOS, round2, soles } from '../../core/format'
 import { Link } from '../../core/router'
-import { abonoRequerido, actualizarComprobante, anularVenta, pagado, porValidar, saldo, subtotal } from '../../services/ventas'
+import { abonoRequerido, pagado, porValidar, saldo, subtotal } from '../../services/ventas'
 import { RegistrarPagoModal, ValidarPagoModal } from '../pagos/PagoModal'
 
 export default function VentaDetalle({ id }: { id: string }) {
-  const { db, run, puede } = useApp()
+  const { db, ejecutar, puede } = useApp()
   const n = nombreDe(db)
   const v = db.ventas.find((x) => x.id === id)
   const [pagoModal, setPagoModal] = useState(false)
@@ -151,7 +151,7 @@ export default function VentaDetalle({ id }: { id: string }) {
       {anular && (
         <Modal titulo={`Anular venta ${v.numero}`} onClose={() => setAnular(false)}
           pie={<><button className="btn borde" onClick={() => setAnular(false)}>Volver</button>
-            <button className="btn" onClick={() => { if (run((d, c) => anularVenta(d, c, v.id, motivo), 'Venta anulada.')) setAnular(false) }}>Anular venta</button></>}>
+            <button className="btn" onClick={async () => { if (await ejecutar((a) => a.anularVenta(v.id, motivo), 'Venta anulada.')) setAnular(false) }}>Anular venta</button></>}>
           <Aviso tono="warn" titulo="Esta acción no se puede deshacer">{v.stockDescontado ? 'El stock de los productos será devuelto al inventario.' : 'La venta no había descontado stock.'} Si se emitió comprobante, gestiona la nota de crédito en SUNAT.</Aviso>
           <Campo label="Motivo" req><textarea className="textarea" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
         </Modal>
@@ -159,7 +159,7 @@ export default function VentaDetalle({ id }: { id: string }) {
       {comp !== null && (
         <Modal titulo="Comprobante emitido en SUNAT" onClose={() => setComp(null)}
           pie={<><button className="btn borde" onClick={() => setComp(null)}>Cancelar</button>
-            <button className="btn" onClick={() => { if (run((d, c) => actualizarComprobante(d, c, v.id, comp), 'Comprobante registrado.')) setComp(null) }}>Guardar</button></>}>
+            <button className="btn" onClick={async () => { if (await ejecutar((a) => a.actualizarComprobante(v.id, comp ?? ''), 'Comprobante registrado.')) setComp(null) }}>Guardar</button></>}>
           <Campo label="Serie y número" ayuda="El sistema no emite comprobantes; solo guarda la referencia de la boleta o factura emitida en SUNAT.">
             <input className="input" value={comp} onChange={(e) => setComp(e.target.value)} placeholder="B001-000123" />
           </Campo>

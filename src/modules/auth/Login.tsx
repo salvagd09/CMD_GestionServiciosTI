@@ -4,17 +4,59 @@ import { Logo } from '../../components/Layout'
 import { Aviso, Campo } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
 import { ROLES } from '../../core/format'
+import { cambiarContrasena, crearCuentaInvitada, enviarRecuperacion } from '../../data/remoto'
+
+type Vista = 'ingresar' | 'crear' | 'recuperar' | 'nueva'
+
+const TITULOS: Record<Vista, [string, string]> = {
+  ingresar: ['Iniciar sesión', 'Ingresa con tu usuario asignado por el administrador.'],
+  crear: ['Crear mi cuenta', 'Solo para correos invitados por el administrador de tu empresa.'],
+  recuperar: ['Recuperar contraseña', 'Te enviaremos un enlace para crear una nueva contraseña.'],
+  nueva: ['Nueva contraseña', 'Escribe la contraseña que usarás para ingresar.'],
+}
 
 export default function Login() {
-  const { db, login } = useApp()
-  const [empresa, setEmpresa] = useState(db.empresa.codigo)
+  const { db, login, modo, recuperacion, terminarRecuperacion, notify } = useApp()
+  const enLinea = modo === 'supabase'
+  const [vista, setVista] = useState<Vista>(recuperacion ? 'nueva' : 'ingresar')
+  const [empresa, setEmpresa] = useState(() => (enLinea ? localStorage.getItem('gestor-ventas.codigo') ?? '' : db.empresa.codigo))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [password2, setPassword2] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [mensaje, setMensaje] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
 
-  const enviar = (e: FormEvent) => {
+  const cambiarVista = (v: Vista) => { setVista(v); setError(null); setMensaje(null); setPassword(''); setPassword2('') }
+
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    setError(login(empresa, email, password))
+    setError(null); setMensaje(null)
+    if ((vista === 'crear' || vista === 'nueva') && password !== password2) { setError('Las contraseñas no coinciden.'); return }
+    setEnviando(true)
+    try {
+      if (vista === 'ingresar') {
+        setError(await login(empresa, email, password))
+      } else if (vista === 'crear') {
+        const r = await crearCuentaInvitada(email, password)
+        if (r.error) setError(r.error)
+        else if (r.confirmar) { cambiarVista('ingresar'); setMensaje('Cuenta creada. Revisa tu correo y confirma tu dirección para poder ingresar.') }
+        else { cambiarVista('ingresar'); setMensaje('Cuenta creada. Ya puedes iniciar sesión.') }
+      } else if (vista === 'recuperar') {
+        const err = await enviarRecuperacion(email)
+        if (err) setError(err)
+        else setMensaje('Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.')
+      } else {
+        const err = await cambiarContrasena(password)
+        if (err) setError(err)
+        else { terminarRecuperacion(); notify('Contraseña actualizada.') }
+      }
+    } catch (err) {
+      console.error(err)
+      setError('No se pudo conectar con el servidor. Revisa tu conexión a internet.')
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -36,29 +78,55 @@ export default function Login() {
         <section className="login-form">
           <form onSubmit={enviar}>
             <div>
-              <h2>Iniciar sesión</h2>
-              <p className="texto-sec" style={{ margin: '6px 0 0' }}>Ingresa con tu usuario asignado por el administrador.</p>
+              <h2>{TITULOS[vista][0]}</h2>
+              <p className="texto-sec" style={{ margin: '6px 0 0' }}>{TITULOS[vista][1]}</p>
             </div>
             {error && <Aviso tono="err" titulo={error} />}
-            <Campo label="Código de empresa" req ayuda="Identifica a tu empresa dentro de la plataforma.">
-              <input className="input" value={empresa} onChange={(e) => setEmpresa(e.target.value)} autoComplete="organization" required />
-            </Campo>
-            <Campo label="Correo electrónico" req>
-              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
-            </Campo>
-            <Campo label="Contraseña" req>
-              <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-            </Campo>
-            <button className="btn" type="submit">Ingresar <Icon name="arrowRight" size={16} /></button>
-            <div className="demo-cuentas">
-              <small className="texto-sec">Cuentas de demostración (clic para completar):</small>
-              {db.usuarios.filter((u) => u.activo).slice(0, 3).map((u) => (
-                <button type="button" key={u.id} onClick={() => { setEmail(u.email); setPassword(u.password); setError(null) }}>
-                  <span><b>{u.nombre}</b><br /><small className="texto-sec">{u.email}</small></span>
-                  <span className={`badge ${u.rol === 'ADMIN' ? 'err' : 'info'}`}>{ROLES[u.rol]}</span>
-                </button>
-              ))}
-            </div>
+            {mensaje && <Aviso tono="ok" titulo={mensaje} />}
+            {vista === 'ingresar' && (
+              <Campo label="Código de empresa" req ayuda="Identifica a tu empresa dentro de la plataforma.">
+                <input className="input" value={empresa} onChange={(e) => setEmpresa(e.target.value)} autoComplete="organization" required />
+              </Campo>
+            )}
+            {vista !== 'nueva' && (
+              <Campo label="Correo electrónico" req>
+                <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+              </Campo>
+            )}
+            {vista !== 'recuperar' && (
+              <Campo label={vista === 'ingresar' ? 'Contraseña' : 'Contraseña nueva'} req ayuda={vista === 'ingresar' ? undefined : 'Mínimo 6 caracteres.'}>
+                <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={vista === 'ingresar' ? 'current-password' : 'new-password'} required minLength={vista === 'ingresar' ? undefined : 6} />
+              </Campo>
+            )}
+            {(vista === 'crear' || vista === 'nueva') && (
+              <Campo label="Repite la contraseña" req>
+                <input className="input" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" required />
+              </Campo>
+            )}
+            <button className="btn" type="submit" disabled={enviando}>
+              {enviando ? 'Procesando…' : vista === 'ingresar' ? 'Ingresar' : vista === 'crear' ? 'Crear cuenta' : vista === 'recuperar' ? 'Enviar enlace' : 'Guardar contraseña'}
+              {!enviando && <Icon name="arrowRight" size={16} />}
+            </button>
+            {enLinea && vista !== 'nueva' && (
+              <div className="login-enlaces">
+                {vista === 'ingresar'
+                  ? <><button type="button" onClick={() => cambiarVista('crear')}>Me invitaron: crear mi cuenta</button><button type="button" onClick={() => cambiarVista('recuperar')}>¿Olvidaste tu contraseña?</button></>
+                  : <button type="button" onClick={() => cambiarVista('ingresar')}>← Volver a iniciar sesión</button>}
+              </div>
+            )}
+            {!enLinea && (
+              <div className="demo-cuentas">
+                <small className="texto-sec">Cuentas de demostración (clic para completar):</small>
+                {db.usuarios.filter((u) => u.activo).slice(0, 3).map((u) => (
+                  <button type="button" key={u.id} onClick={() => { setEmail(u.email); setPassword(u.password); setError(null) }}>
+                    <span><b>{u.nombre}</b><br /><small className="texto-sec">{u.email}</small></span>
+                    <span className={`badge ${u.rol === 'ADMIN' ? 'err' : 'info'}`}>{ROLES[u.rol]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className={`modo-conexion ${enLinea ? 'en-linea' : ''}`}>{enLinea ? 'Conectado al servidor (Supabase)' : 'Modo demostración: datos guardados solo en este navegador'}</span>
           </form>
         </section>
       </div>

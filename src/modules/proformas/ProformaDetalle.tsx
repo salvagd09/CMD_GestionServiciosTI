@@ -5,11 +5,11 @@ import { Aviso, TituloPagina, Vacio } from '../../components/ui'
 import { nombreDe, useApp } from '../../core/AppContext'
 import { CANALES, fecha, soles } from '../../core/format'
 import { Link } from '../../core/router'
-import { anularProforma, estadoProforma, totalProforma } from '../../services/documentos'
+import { estadoProforma, totalProforma } from '../../services/documentos'
 import { subtotal } from '../../services/ventas'
 
 export default function ProformaDetalle({ id }: { id: string }) {
-  const { db, run, puede } = useApp()
+  const { db, ejecutar, puede } = useApp()
   const n = nombreDe(db)
   const p = db.proformas.find((x) => x.id === id)
   if (!p) return <Vacio texto="La proforma no existe." />
@@ -24,7 +24,7 @@ export default function ProformaDetalle({ id }: { id: string }) {
       <Migas items={[{ etiqueta: 'Proformas', to: '/proformas' }, { etiqueta: p.numero }]} />
       <TituloPagina titulo={`Proforma ${p.numero}`} sub={<EstadoProformaBadge e={est} />}
         acciones={<>
-          {puede('proformas.generar') && est === 'VIGENTE' && <button className="btn borde" onClick={() => run((d, ctx) => anularProforma(d, ctx, p.id), 'Proforma anulada.')}>Anular</button>}
+          {puede('proformas.generar') && est === 'VIGENTE' && <button className="btn borde" onClick={() => ejecutar((a) => a.anularProforma(p.id), 'Proforma anulada.')}>Anular</button>}
           <button className="btn borde" onClick={() => print()}><Icon name="print" size={15} /> Imprimir / PDF</button>
           {puede('ventas.registrar') && est === 'VIGENTE' && <Link className="btn" to={`/ventas/nueva?proforma=${p.id}`}><Icon name="cart" size={15} /> Convertir en venta</Link>}
         </>} />

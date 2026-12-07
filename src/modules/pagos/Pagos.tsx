@@ -10,10 +10,10 @@ import type { Pago, Venta } from '../../core/types'
 import { abonoRequerido, pagado, porValidar, saldo } from '../../services/ventas'
 import { RegistrarPagoModal, ValidarPagoModal } from './PagoModal'
 
-type Vista = 'validar' | 'pendientes' | 'saldos' | 'historial'
+type Vista = 'validar' | 'pendientes' | 'saldos' | 'recordatorios' | 'historial'
 
 export default function Pagos() {
-  const { db, puede } = useApp()
+  const { db, puede, modo, ejecutar } = useApp()
   const n = nombreDe(db)
   const [vista, setVista] = useState<Vista>('validar')
   const [validar, setValidar] = useState<{ v: Venta; p: string } | null>(null)
@@ -23,12 +23,14 @@ export default function Pagos() {
   const porValidarLista = useMemo(() => db.ventas.flatMap((v) => v.pagos.filter((p) => p.estado === 'POR_VALIDAR').map((p) => ({ v, p }))).sort((a, b) => a.p.fecha.localeCompare(b.p.fecha)), [db.ventas])
   const pendientes = db.ventas.filter((v) => v.estado === 'PENDIENTE').sort((a, b) => a.fecha.localeCompare(b.fecha))
   const conSaldo = db.ventas.filter((v) => v.estado === 'CONFIRMADA' && saldo(v) > 0.009).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const recordatorios = db.recordatorios ?? []
   const historial = useMemo(() => db.ventas.flatMap((v) => v.pagos.map((p) => ({ v, p }))).sort((a, b) => b.p.fecha.localeCompare(a.p.fecha)), [db.ventas])
 
   const vistas: { id: Vista; t: string; c: number }[] = [
     { id: 'validar', t: 'Abonos por validar', c: porValidarLista.length },
     { id: 'pendientes', t: 'Solicitudes web pendientes', c: pendientes.length },
     { id: 'saldos', t: 'Saldos por cobrar', c: conSaldo.length },
+    ...(modo === 'supabase' ? [{ id: 'recordatorios' as const, t: 'Recordatorios de cobro', c: recordatorios.length }] : []),
     { id: 'historial', t: 'Historial de pagos', c: historial.length },
   ]
   type FilaPago = { v: Venta; p: Pago }
@@ -57,7 +59,7 @@ export default function Pagos() {
 
         <div>
           <TituloPagina titulo={vistas.find((x) => x.id === vista)!.t}
-            sub={{ validar: 'Comprobantes de abono enviados por clientes que esperan validación.', pendientes: 'Pedidos de la página web que aún no se registran como venta efectiva.', saldos: 'Ventas confirmadas con monto pendiente de cobro.', historial: 'Todos los pagos registrados en el sistema.' }[vista]} />
+            sub={{ validar: 'Comprobantes de abono enviados por clientes que esperan validación.', pendientes: 'Pedidos de la página web que aún no se registran como venta efectiva.', saldos: 'Ventas confirmadas con monto pendiente de cobro.', recordatorios: 'Avisos diarios del sistema sobre ventas con saldo pendiente. Se cierran solos cuando la venta se paga.', historial: 'Todos los pagos registrados en el sistema.' }[vista]} />
 
           {vista === 'validar' && (
             <Tabla<FilaPago> filas={porValidarLista} clave={(x) => x.p.id} etiqueta="abonos" vacio="No hay abonos por validar."
@@ -99,6 +101,25 @@ export default function Pagos() {
                 { titulo: 'Pagado', clase: 'num', celda: (v) => soles(pagado(v)) },
                 { titulo: 'Saldo', clase: 'num', celda: (v) => <b style={{ color: 'var(--rojo)' }}>{soles(saldo(v))}</b> },
                 { titulo: '', clase: 'acc', celda: (v) => opera && <button className="btn azul chico" onClick={() => setPagar(v)}>Cobrar</button> },
+              ]} />
+          )}
+
+          {vista === 'recordatorios' && (
+            <Tabla filas={recordatorios} clave={(r) => r.id} etiqueta="recordatorios" vacio="No hay recordatorios de cobro pendientes."
+              columnas={[
+                { titulo: 'Venta', celda: (r) => <Link to={`/ventas/${r.ventaId}`}><b>{db.ventas.find((v) => v.id === r.ventaId)?.numero ?? '—'}</b></Link> },
+                { titulo: 'Cliente', celda: (r) => { const v = db.ventas.find((x) => x.id === r.ventaId); return v ? <>{n.cliente(v.clienteId)}<br /><small className="texto-sec">{db.clientes.find((c) => c.id === v.clienteId)?.telefono}</small></> : '—' } },
+                ...(puede('ventas.supervisar') ? [{ titulo: 'Vendedor', celda: (r: (typeof recordatorios)[number]) => n.usuario(r.vendedorId) }] : []),
+                { titulo: 'Antigüedad', celda: (r) => <Badge tono={r.diasPendiente > 7 ? 'err' : 'warn'}>{r.diasPendiente} {r.diasPendiente === 1 ? 'día' : 'días'}</Badge> },
+                { titulo: 'Aviso', celda: (r) => <>{fecha(r.creadoEn)}{r.notificadoEn && <><br /><small className="texto-sec">Enviado por correo</small></>}</> },
+                { titulo: 'Saldo', clase: 'num', celda: (r) => <b style={{ color: 'var(--rojo)' }}>{soles(r.saldo)}</b> },
+                { titulo: '', clase: 'acc', celda: (r) => {
+                  const v = db.ventas.find((x) => x.id === r.ventaId)
+                  return <span className="fila" style={{ gap: 6, justifyContent: 'flex-end' }}>
+                    {opera && v && <button className="btn azul chico" onClick={() => setPagar(v)}>Cobrar</button>}
+                    <button className="btn borde chico" title="Ya se coordinó con el cliente" onClick={() => ejecutar((a) => a.atenderRecordatorio(r.id), 'Recordatorio marcado como gestionado.')}>Gestionado</button>
+                  </span>
+                } },
               ]} />
           )}
 

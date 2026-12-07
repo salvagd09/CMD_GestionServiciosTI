@@ -6,14 +6,14 @@ import { useApp } from '../../core/AppContext'
 import { CANALES, CANALES_DIRECTOS } from '../../core/format'
 import { navigate, useRoute } from '../../core/router'
 import type { CanalDirecto } from '../../core/types'
-import { guardarCotizacion, type CotizacionInput } from '../../services/documentos'
+import type { CotizacionInput } from '../../services/documentos'
 import { SelectorCliente } from '../clientes/ClienteForm'
 
 const TIPOS = ['Closet empotrado', 'Mueble de cocina', 'Centro de entretenimiento', 'Escritorio a medida', 'Biblioteca', 'Módulo de recepción', 'Ropero', 'Mueble de baño', 'Otro']
 const MATERIALES = ['Melamina 18 mm', 'Melamina 18 mm hidrófuga', 'Melamina 25 mm', 'Melamina + vidrio templado', 'MDF laqueado']
 
 export default function CotizacionForm({ id }: { id?: string }) {
-  const { db, run } = useApp()
+  const { db, ejecutar } = useApp()
   const { query } = useRoute()
   const ex = id ? db.cotizaciones.find((c) => c.id === id) : undefined
   const [f, setF] = useState<CotizacionInput>(ex ? { ...ex } : {
@@ -25,8 +25,8 @@ export default function CotizacionForm({ id }: { id?: string }) {
   const num = (k: 'ancho' | 'alto' | 'profundidad' | 'precioAcordado' | 'plazoEntregaDias') => (
     <input className="input" type="number" min={0} step={k === 'precioAcordado' ? '0.01' : '1'} value={f[k] || ''} onChange={(e) => set(k, +e.target.value)} />
   )
-  const guardar = () => {
-    const r = run((d, c) => guardarCotizacion(d, c, f), ex ? 'Cotización actualizada.' : 'Cotización registrada.')
+  const guardar = async () => {
+    const r = await ejecutar((a) => a.guardarCotizacion(f), ex ? 'Cotización actualizada.' : 'Cotización registrada.')
     if (typeof r === 'string') navigate(`/cotizaciones/${r}`)
   }
 

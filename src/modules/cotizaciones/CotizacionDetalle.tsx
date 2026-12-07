@@ -5,10 +5,9 @@ import { Aviso, TituloPagina, Vacio } from '../../components/ui'
 import { nombreDe, useApp } from '../../core/AppContext'
 import { CANALES, fecha, soles } from '../../core/format'
 import { Link } from '../../core/router'
-import { cambiarEstadoCotizacion } from '../../services/documentos'
 
 export default function CotizacionDetalle({ id }: { id: string }) {
-  const { db, run, puede } = useApp()
+  const { db, ejecutar, puede } = useApp()
   const n = nombreDe(db)
   const ct = db.cotizaciones.find((x) => x.id === id)
   if (!ct) return <Vacio texto="La cotización no existe." />
@@ -23,8 +22,8 @@ export default function CotizacionDetalle({ id }: { id: string }) {
         acciones={<>
           {opera && ct.estado === 'EN_EVALUACION' && <>
             <Link className="btn borde" to={`/cotizaciones/${ct.id}/editar`}><Icon name="edit" size={15} /> Editar</Link>
-            <button className="btn borde" onClick={() => run((d, x) => cambiarEstadoCotizacion(d, x, ct.id, 'RECHAZADA'), 'Cotización marcada como rechazada.')}>Rechazada</button>
-            <button className="btn azul" onClick={() => run((d, x) => cambiarEstadoCotizacion(d, x, ct.id, 'ACEPTADA'), 'Cotización aceptada por el cliente.')}>Aceptada</button>
+            <button className="btn borde" onClick={() => ejecutar((a) => a.cambiarEstadoCotizacion(ct.id, 'RECHAZADA'), 'Cotización marcada como rechazada.')}>Rechazada</button>
+            <button className="btn azul" onClick={() => ejecutar((a) => a.cambiarEstadoCotizacion(ct.id, 'ACEPTADA'), 'Cotización aceptada por el cliente.')}>Aceptada</button>
           </>}
           <button className="btn borde" onClick={() => print()}><Icon name="print" size={15} /> Imprimir / PDF</button>
           {puede('ventas.registrar') && enCurso && <Link className="btn" to={`/ventas/nueva?cotizacion=${ct.id}`}><Icon name="cart" size={15} /> Convertir en venta</Link>}

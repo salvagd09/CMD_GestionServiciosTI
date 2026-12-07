@@ -3,10 +3,10 @@ import { Aviso, Campo, Modal } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
 import { METODOS, round2, soles } from '../../core/format'
 import type { MetodoPago, Venta } from '../../core/types'
-import { abonoRequerido, pagado, porValidar, registrarPago, validarPago } from '../../services/ventas'
+import { abonoRequerido, pagado, porValidar } from '../../services/ventas'
 
 export function RegistrarPagoModal({ venta, onClose }: { venta: Venta; onClose: () => void }) {
-  const { run } = useApp()
+  const { ejecutar } = useApp()
   const pendiente = round2(venta.total - pagado(venta) - porValidar(venta))
   const esWeb = venta.canal === 'WEB'
   const puedeContraEntrega = esWeb && venta.estado === 'CONFIRMADA' && venta.destino === 'LIMA'
@@ -17,8 +17,8 @@ export function RegistrarPagoModal({ venta, onClose }: { venta: Venta; onClose: 
   const [op, setOp] = useState('')
   const [obs, setObs] = useState('')
 
-  const guardar = () => {
-    const ok = run((db, ctx) => registrarPago(db, ctx, venta.id, { monto, metodo, nroOperacion: op, observacion: obs, contraEntrega }),
+  const guardar = async () => {
+    const ok = await ejecutar((a) => a.registrarPago(venta.id, { monto, metodo, nroOperacion: op, observacion: obs, contraEntrega }),
       esWeb && !contraEntrega ? 'Pago registrado. Queda por validar.' : 'Pago registrado.')
     if (ok) onClose()
   }
@@ -49,13 +49,13 @@ export function RegistrarPagoModal({ venta, onClose }: { venta: Venta; onClose: 
 }
 
 export function ValidarPagoModal({ venta, pagoId, onClose }: { venta: Venta; pagoId: string; onClose: () => void }) {
-  const { run, notify } = useApp()
+  const { ejecutar, notify } = useApp()
   const p = venta.pagos.find((x) => x.id === pagoId)!
   const [obs, setObs] = useState('')
   const req = abonoRequerido(venta)
   const tras = round2(pagado(venta) + p.monto)
-  const decidir = (aprobar: boolean) => {
-    const r = run((db, ctx) => validarPago(db, ctx, venta.id, pagoId, aprobar, obs))
+  const decidir = async (aprobar: boolean) => {
+    const r = await ejecutar((a) => a.validarPago(venta.id, pagoId, aprobar, obs))
     if (r && typeof r === 'object') {
       notify(!aprobar ? 'Abono rechazado. La solicitud se mantiene pendiente.' : r.confirmada ? 'Abono validado: pedido confirmado y stock descontado.' : 'Abono validado.', aprobar ? 'ok' : 'info')
       onClose()

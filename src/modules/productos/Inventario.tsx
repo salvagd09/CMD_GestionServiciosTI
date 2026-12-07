@@ -6,7 +6,7 @@ import { Badge, Campo, Kpi, Modal, Segmentado, Tabla, TituloPagina } from '../..
 import { nombreDe, useApp } from '../../core/AppContext'
 import { fechaHora, normalizar, soles } from '../../core/format'
 import type { MovimientoInventario, Producto, TipoMovimiento } from '../../core/types'
-import { ajustarStock, stockBajo } from '../../services/productos'
+import { stockBajo } from '../../services/productos'
 
 const TIPOS: Record<TipoMovimiento, { t: string; tono: 'ok' | 'err' | 'info' | 'warn' | 'gris' }> = {
   ENTRADA: { t: 'Entrada', tono: 'ok' },
@@ -100,12 +100,12 @@ export default function Inventario() {
 }
 
 function MovimientoModal({ producto, onClose }: { producto: Producto; onClose: () => void }) {
-  const { run } = useApp()
+  const { ejecutar } = useApp()
   const [tipo, setTipo] = useState<'ENTRADA' | 'SALIDA' | 'AJUSTE'>('ENTRADA')
   const [cantidad, setCantidad] = useState(tipo === 'AJUSTE' ? producto.stock : 1)
   const [motivo, setMotivo] = useState('')
   const resultante = tipo === 'ENTRADA' ? producto.stock + cantidad : tipo === 'SALIDA' ? producto.stock - cantidad : cantidad
-  const guardar = () => { if (run((d, c) => ajustarStock(d, c, { productoId: producto.id, tipo, cantidad, motivo }), 'Movimiento registrado.')) onClose() }
+  const guardar = async () => { if (await ejecutar((a) => a.ajustarStock({ productoId: producto.id, tipo, cantidad, motivo }), 'Movimiento registrado.')) onClose() }
   return (
     <Modal titulo={`Movimiento · ${producto.nombre}`} onClose={onClose}
       pie={<><button className="btn borde" onClick={onClose}>Cancelar</button><button className="btn" onClick={guardar}>Registrar</button></>}>

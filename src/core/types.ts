@@ -167,6 +167,26 @@ export interface RegistroAuditoria {
   detalle: string
 }
 
+/** Invitación pendiente de un usuario (solo en modo Supabase). */
+export interface Invitacion {
+  id: string
+  email: string
+  nombre: string
+  rol: Rol
+  creadoEn: string
+}
+
+/** Recordatorio de cobro generado por la tarea programada del backend (solo en modo Supabase). */
+export interface RecordatorioCobro {
+  id: string
+  ventaId: string
+  vendedorId: string
+  saldo: number
+  diasPendiente: number
+  creadoEn: string
+  notificadoEn?: string
+}
+
 export interface Database {
   version: number
   empresa: Empresa
@@ -178,5 +198,7 @@ export interface Database {
   cotizaciones: Cotizacion[]
   ventas: Venta[]
   auditoria: RegistroAuditoria[]
+  invitaciones?: Invitacion[]
+  recordatorios?: RecordatorioCobro[]
   seq: { venta: number; proforma: number; cotizacion: number; producto: number }
 }
