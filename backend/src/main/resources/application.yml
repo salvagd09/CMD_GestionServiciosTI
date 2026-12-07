@@ -30,6 +30,11 @@ management:
     web:
       exposure:
         include: health
+  # El correo es opcional: que un SMTP ausente o caído no marque el servicio como DOWN
+  # (Render usa /actuator/health para decidir si el despliegue está sano)
+  health:
+    mail:
+      enabled: false
 
 tareas:
   zona-horaria: America/Lima

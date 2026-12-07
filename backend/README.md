@@ -75,3 +75,31 @@ curl.exe -H "X-Api-Key: tu-clave" http://localhost:8080/api/tareas/ejecuciones
 Estado del servicio: `GET http://localhost:8080/actuator/health`.
 
 Los horarios y plazos se cambian en `src/main/resources/application.yml` (`tareas.*`).
+
+## Desplegar en Render
+
+El backend se despliega como un **Web Service** aparte del frontend, usando el `Dockerfile` de esta carpeta.
+
+1. En Render: **New → Web Service** → conecta el repositorio.
+2. Configura:
+   - **Root Directory:** `backend`
+   - **Language / Runtime:** `Docker` (Render detecta el `Dockerfile`)
+   - **Branch:** la rama que tenga esta carpeta (`main` después de fusionar el PR)
+   - **Health Check Path:** `/actuator/health`
+3. En **Environment** agrega las mismas variables de tu `.env`: `DB_URL`, `DB_USER`, `DB_PASSWORD`,
+   `TAREAS_API_KEY` (y `MAIL_*` si usas correo). `PORT` lo pone Render; no lo agregues.
+4. **Create Web Service.** La primera compilación tarda unos minutos.
+
+Prueba: `https://<tu-servicio>.onrender.com/actuator/health` debe responder `{"status":"UP"}`.
+
+**Plan gratuito:** el servicio se duerme tras 15 minutos sin visitas y, dormido, no ejecuta las tareas
+de las 00:05 y 08:00. Al despertar se pone al día solo (tareas sin ejecutar en las últimas 20 horas).
+Para que corran a su hora, programa en un servicio gratuito como [cron-job.org](https://cron-job.org)
+dos llamadas `POST` con la cabecera `X-Api-Key`:
+
+| Hora (Lima) | URL |
+|---|---|
+| 00:05 todos los días | `https://<tu-servicio>.onrender.com/api/tareas/vencer-proformas` |
+| 08:00 lunes a sábado | `https://<tu-servicio>.onrender.com/api/tareas/recordar-saldos` |
+
+Si el servicio estaba dormido, la primera llamada puede tardar hasta ~1 minuto en responder mientras arranca.
