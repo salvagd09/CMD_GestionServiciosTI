@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: gestor-ventas-backend
+  # Variables locales en backend/.env (opcional; en el hosting se usan variables de entorno)
+  config:
+    import: optional:file:.env[.properties]
+  # Base de datos de Supabase (Project Settings → Database → Connection string → JDBC, "Session pooler")
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL:3}
+      pool-name: gestor-ventas
+  # Correo opcional: si MAIL_HOST está vacío, los recordatorios solo se ven en la aplicación
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+tareas:
+  zona-horaria: America/Lima
+  # Clave para ejecutar las tareas a mano (POST /api/tareas/...). Vacía = endpoints deshabilitados.
+  api-key: ${TAREAS_API_KEY:}
+  # Al arrancar, ejecuta las tareas que no corrieron en las últimas 20 horas
+  # (útil en hostings gratuitos que apagan el servidor por inactividad).
+  ponerse-al-dia-al-iniciar: ${TAREAS_AL_INICIAR:true}
+  proformas:
+    cron: "0 5 0 * * *"          # todos los días a las 00:05 (hora de Lima)
+  saldos:
+    cron: "0 0 8 * * MON-SAT"    # de lunes a sábado a las 08:00
+    dias-minimos: 2              # antigüedad mínima de la venta para recordar el saldo
+    repetir-cada-dias: 3         # días antes de volver a recordar una venta ya gestionada
+    correo-remitente: ${TAREAS_CORREO_REMITENTE:no-responder@gestorventas.pe}
+
+logging:
+  level:
+    pe.consorciodiaz: INFO

@@ -7,12 +7,12 @@ import { useApp } from '../../core/AppContext'
 import { normalizar, soles } from '../../core/format'
 import { Link, navigate, useRoute } from '../../core/router'
 import type { Producto } from '../../core/types'
-import { cambiarEstadoProducto, categorias, guardarProducto, type ProductoInput } from '../../services/productos'
+import { categorias, type ProductoInput } from '../../services/productos'
 
 type Orden = 'nombre' | 'precio-asc' | 'precio-desc' | 'stock'
 
 export default function Catalogo() {
-  const { db, puede, run } = useApp()
+  const { db, puede, ejecutar } = useApp()
   const { query } = useRoute()
   const gestiona = puede('productos.gestionar')
   const [q, setQ] = useState('')
@@ -123,7 +123,7 @@ export default function Catalogo() {
       {ver && (
         <Modal titulo={ver.nombre} onClose={() => navigate('/catalogo')}
           pie={<>
-            {gestiona && <button className="btn borde" onClick={() => run((d, c) => cambiarEstadoProducto(d, c, ver.id), 'Estado actualizado.')}>{ver.activo ? 'Desactivar' : 'Activar'}</button>}
+            {gestiona && <button className="btn borde" onClick={() => ejecutar((a) => a.cambiarEstadoProducto(ver.id), 'Estado actualizado.')}>{ver.activo ? 'Desactivar' : 'Activar'}</button>}
             {gestiona && <button className="btn borde" onClick={() => { navigate('/catalogo'); setEditar(ver) }}>Editar</button>}
             {puede('proformas.generar') && ver.activo && <Link className="btn borde" to={`/proformas/nueva?producto=${ver.id}`}>Generar proforma</Link>}
             {puede('ventas.registrar') && ver.activo && ver.stock > 0 && <Link className="btn" to={`/ventas/nueva?producto=${ver.id}`}>Vender</Link>}
@@ -151,10 +151,10 @@ export default function Catalogo() {
 }
 
 function ProductoModal({ producto, onClose }: { producto?: Producto; onClose: () => void }) {
-  const { db, run } = useApp()
+  const { db, ejecutar } = useApp()
   const [f, setF] = useState<ProductoInput>(producto ? { ...producto } : { nombre: '', categoria: '', descripcion: '', medidas: '', color: '', precio: 0, stockMinimo: 2, activo: true, stockInicial: 0 })
   const set = <K extends keyof ProductoInput>(k: K, v: ProductoInput[K]) => setF((x) => ({ ...x, [k]: v }))
-  const guardar = () => { if (run((d, c) => guardarProducto(d, c, f), producto ? 'Producto actualizado.' : 'Producto creado.')) onClose() }
+  const guardar = async () => { if (await ejecutar((a) => a.guardarProducto(f), producto ? 'Producto actualizado.' : 'Producto creado.')) onClose() }
   return (
     <Modal titulo={producto ? `Editar ${producto.codigo}` : 'Nuevo producto'} onClose={onClose}
       pie={<><button className="btn borde" onClick={onClose}>Cancelar</button><button className="btn" onClick={guardar}>Guardar</button></>}>

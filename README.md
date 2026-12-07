@@ -23,8 +23,36 @@ Cuentas de demostración (código de empresa `consorcio-diaz`):
 | Vendedor | lucia@consorciodiaz.pe | venta123 |
 | Vendedor | jorge@consorciodiaz.pe | venta123 |
 
-Los datos se guardan en el `localStorage` del navegador. Desde **Mi cuenta → Empresa y suscripción**
-se pueden descargar/restaurar respaldos o volver a los datos demo.
+Sin configuración, la app funciona en **modo demostración**: los datos se guardan en el `localStorage`
+del navegador y desde **Mi cuenta → Empresa y suscripción** se pueden descargar/restaurar respaldos o
+volver a los datos demo.
+
+## Conectar con Supabase (PostgreSQL)
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. En **SQL Editor** ejecuta `supabase/01_esquema.sql` y luego `supabase/02_datos_demo.sql`
+   (crea la empresa, el catálogo, los clientes y las invitaciones de los usuarios).
+3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
+   (**Project Settings → API**). Reinicia `npm run dev`.
+4. Cada usuario invitado entra a la app, elige **«Me invitaron: crear mi cuenta»** y se registra con su
+   correo (o el administrador lo crea en **Authentication → Users → Add user**). Solo los correos
+   invitados pueden registrarse; el perfil y el rol se crean automáticamente.
+5. Para invitar más usuarios: **Usuarios y roles → Nuevo usuario** (respeta el límite del plan).
+
+Opcional: en **Authentication → URL Configuration** pon la URL donde se publica la app (para los enlaces
+de confirmación y de recuperación de contraseña). Si desactivas *Confirm email* en **Authentication →
+Providers → Email**, las cuentas invitadas pueden ingresar sin confirmar el correo.
+
+## Backend (Spring Boot) · tareas programadas
+
+La carpeta [`backend/`](backend/README.md) contiene la capa de aplicación en Spring Boot, conectada a la
+misma base de Supabase. Ejecuta cada día el **vencimiento de proformas** y los **recordatorios de saldos
+pendientes de cobro** (visibles en *Pagos y saldos → Recordatorios de cobro*). Requiere ejecutar antes
+`supabase/03_tareas_programadas.sql`.
+
+En modo Supabase las reglas de negocio (stock, abonos web, anulaciones, límites del plan, permisos por rol
+y auditoría) se validan también en la base con funciones PostgreSQL y Row Level Security; el frontend solo
+llama a esas funciones (`src/data/remoto.ts`).
 
 ## Arquitectura (monolito modular de 3 capas)
 

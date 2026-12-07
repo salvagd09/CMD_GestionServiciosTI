@@ -8,11 +8,11 @@ import { CANALES, METODOS, round2, soles } from '../../core/format'
 import { navigate, useRoute } from '../../core/router'
 import type { Canal, Destino, ItemCatalogo, MetodoPago, OrigenVenta } from '../../core/types'
 import { estadoProforma, totalProforma } from '../../services/documentos'
-import { porcentajeAbono, registrarVenta, subtotal } from '../../services/ventas'
+import { porcentajeAbono, subtotal } from '../../services/ventas'
 import { SelectorCliente } from '../clientes/ClienteForm'
 
 export default function VentaForm() {
-  const { db, run } = useApp()
+  const { db, ejecutar } = useApp()
   const n = nombreDe(db)
   const { query } = useRoute()
   // Valores iniciales según la URL (?canal=WEB, ?proforma=, ?cotizacion=, ?cliente=, ?producto=)
@@ -76,8 +76,8 @@ export default function VentaForm() {
   const montoEf = monto === '' ? (esWeb ? requerido : total) : monto
   const faltaStock = useMemo(() => origen !== 'COTIZACION' && !esWeb && items.some((i) => i.cantidad > (db.productos.find((p) => p.id === i.productoId)?.stock ?? 0)), [items, db.productos, origen, esWeb])
 
-  const guardar = () => {
-    const id = run((d, ctx) => registrarVenta(d, ctx, {
+  const guardar = async () => {
+    const id = await ejecutar((a) => a.registrarVenta({
       clienteId, canal, origen, items, descuento,
       proformaId: origen === 'PROFORMA' ? proformaId : undefined,
       cotizacionId: origen === 'COTIZACION' ? cotizacionId : undefined,

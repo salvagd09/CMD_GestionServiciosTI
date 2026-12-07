@@ -335,6 +335,15 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .demo-cuentas { display: grid; gap: 8px; }
 .demo-cuentas button { display: flex; justify-content: space-between; align-items: center; border: 1px dashed #cfcfcf; background: #fafafa; padding: 9px 12px; cursor: pointer; text-align: left; border-radius: var(--radio); }
 .demo-cuentas button:hover { border-color: var(--azul-link); background: var(--info-bg); }
+.login-enlaces { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.login-enlaces button { background: none; border: 0; padding: 0; color: var(--azul-link); cursor: pointer; font: inherit; }
+.login-enlaces button:hover { text-decoration: underline; }
+.modo-conexion { font-size: 12px; color: var(--texto-3); display: flex; align-items: center; gap: 6px; }
+.modo-conexion::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.modo-conexion.en-linea::before { background: var(--ok); }
+.pantalla-carga { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--texto-2); font-family: var(--font-titulo); }
+.spinner { width: 22px; height: 22px; border: 3px solid var(--borde); border-top-color: var(--azul); border-radius: 50%; animation: gira 0.8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
 .pie { border-top: 1px solid var(--borde); padding: 18px 0; color: var(--texto-3); font-size: 12.5px; }
 .pie .contenedor { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 

@@ -7,11 +7,10 @@ import { useApp } from '../../core/AppContext'
 import { CANALES, CANALES_DIRECTOS } from '../../core/format'
 import { navigate, useRoute } from '../../core/router'
 import type { CanalDirecto, ItemCatalogo } from '../../core/types'
-import { crearProforma } from '../../services/documentos'
 import { SelectorCliente } from '../clientes/ClienteForm'
 
 export default function ProformaForm() {
-  const { db, run } = useApp()
+  const { db, ejecutar } = useApp()
   const { query } = useRoute()
   const prod = db.productos.find((p) => p.id === query.get('producto'))
   const [clienteId, setClienteId] = useState(query.get('cliente') ?? '')
@@ -21,8 +20,8 @@ export default function ProformaForm() {
   const [validez, setValidez] = useState(7)
   const [notas, setNotas] = useState('')
 
-  const guardar = () => {
-    const id = run((d, c) => crearProforma(d, c, { clienteId, canal, items, descuento, validezDias: validez, notas }), 'Proforma generada.')
+  const guardar = async () => {
+    const id = await ejecutar((a) => a.crearProforma({ clienteId, canal, items, descuento, validezDias: validez, notas }), 'Proforma generada.')
     if (typeof id === 'string') navigate(`/proformas/${id}`)
   }
   return (
