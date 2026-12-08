@@ -53,6 +53,8 @@ export interface Producto {
   stock: number
   stockMinimo: number
   activo: boolean
+  /** URL de la foto (Supabase Storage) o data URL en modo demo; vacío = ícono de la categoría */
+  imagen?: string
 }
 
 export type TipoMovimiento = 'ENTRADA' | 'SALIDA' | 'AJUSTE' | 'VENTA' | 'ANULACION'

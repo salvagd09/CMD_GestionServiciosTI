@@ -11,11 +11,11 @@ import type {
 } from '../core/types'
 import type { Acciones } from '../services/acciones'
 import { guardarCliente } from '../services/clientes'
-import { ReglaNegocioError, type Ctx, type Resultado } from '../services/common'
+import { exigir, ReglaNegocioError, type Ctx, type Resultado } from '../services/common'
 import {
   anularProforma, cambiarEstadoCotizacion, crearProforma, guardarCotizacion,
 } from '../services/documentos'
-import { ajustarStock, cambiarEstadoProducto, guardarProducto } from '../services/productos'
+import { ajustarStock, cambiarEstadoProducto, guardarProducto, reponerStock } from '../services/productos'
 import { cambiarPlan, guardarUsuario, usuariosActivos } from '../services/usuarios'
 import { PLANES_DETALLE } from '../core/permissions'
 import { PLANES } from '../core/format'
@@ -27,6 +27,18 @@ const sb = () => {
   return supabase
 }
 
+// ---------------------------------------------------------------- fotos de productos (Supabase Storage)
+const BUCKET_FOTOS = 'productos'
+
+/** Borra del bucket una foto reemplazada o quitada. Si falla, solo queda un archivo sin usar. */
+async function borrarFoto(url: string) {
+  const marca = `/storage/v1/object/public/${BUCKET_FOTOS}/`
+  const i = url.indexOf(marca)
+  if (i < 0) return
+  const { error: e } = await sb().storage.from(BUCKET_FOTOS).remove([decodeURIComponent(url.slice(i + marca.length))])
+  if (e) console.warn('No se pudo borrar la foto anterior:', e.message)
+}
+
 // ---------------------------------------------------------------- errores
 /** Convierte un error de PostgreSQL/PostgREST en un mensaje para el usuario. */
 function error(e: PostgrestError | null): void {
@@ -35,6 +47,7 @@ function error(e: PostgrestError | null): void {
   if (e.code === '42501') throw new ReglaNegocioError('No tienes permisos para realizar esta acción.')
   if (e.code === '23505') throw new ReglaNegocioError('Ya existe un registro con esos datos.')
   if (e.code === '23514' || e.code === '22P02') throw new ReglaNegocioError('Algún dato no tiene un formato válido.')
+  if (e.code === 'PGRST202') throw new ReglaNegocioError('Esta función aún no está instalada en la base de datos: ejecuta los scripts pendientes de la carpeta supabase/.')
   if (e.code === 'PGRST301' || e.message.includes('JWT')) throw new ReglaNegocioError('Tu sesión expiró. Vuelve a iniciar sesión.')
   console.error(e)
   throw new ReglaNegocioError(`Error del servidor: ${e.message}`)
@@ -45,7 +58,7 @@ interface FilaEmpresa { id: string; codigo: string; razon_social: string; nombre
 interface FilaPerfil { id: string; nombre: string; email: string; rol: Rol; activo: boolean; creado_en: string }
 interface FilaInvitacion { id: string; email: string; nombre: string; rol: Rol; creado_en: string }
 interface FilaCliente { id: string; tipo_doc: Cliente['tipoDoc']; num_doc: string; nombre: string; telefono: string; email: string; direccion: string; distrito: string; notas: string; creado_en: string }
-interface FilaProducto { id: string; codigo: string; nombre: string; categoria: string; descripcion: string; medidas: string; color: string; precio: number; stock: number; stock_minimo: number; activo: boolean }
+interface FilaProducto { id: string; codigo: string; nombre: string; categoria: string; descripcion: string; medidas: string; color: string; precio: number; stock: number; stock_minimo: number; activo: boolean; imagen_url?: string }
 interface FilaMovimiento { id: string; fecha: string; producto_id: string; tipo: TipoMovimiento; cantidad: number; stock_resultante: number; motivo: string; usuario_id: string | null; referencia: string | null }
 interface FilaItem { producto_id: string; cantidad: number; precio_unit: number }
 interface FilaProforma { id: string; numero: string; fecha: string; cliente_id: string; vendedor_id: string; canal: Exclude<Canal, 'WEB'>; descuento: number; validez_dias: number; notas: string; estado: EstadoProforma; venta_id: string | null; proforma_items: FilaItem[] }
@@ -118,6 +131,7 @@ export async function cargarDesdeSupabase(): Promise<Database> {
     productos: productos.map((p): Producto => ({
       id: p.id, codigo: p.codigo, nombre: p.nombre, categoria: p.categoria, descripcion: p.descripcion, medidas: p.medidas,
       color: p.color, precio: Number(p.precio), stock: p.stock, stockMinimo: p.stock_minimo, activo: p.activo,
+      imagen: p.imagen_url || undefined,
     })),
     movimientos: movimientos.map((m): MovimientoInventario => ({
       id: m.id, fecha: m.fecha, productoId: m.producto_id, tipo: m.tipo, cantidad: m.cantidad, stockResultante: m.stock_resultante,
@@ -239,8 +253,16 @@ export function accionesRemotas(contexto: () => Contexto, recargar: () => Promis
       const fila = {
         nombre: x.nombre.trim(), categoria: x.categoria.trim(), descripcion: x.descripcion, medidas: x.medidas,
         color: x.color, precio: x.precio, stock_minimo: x.stockMinimo, activo: x.activo,
+        // La foto solo se envía si se tocó (así funciona aunque aún no se haya ejecutado 05_imagenes_productos.sql)
+        ...(x.imagen !== undefined ? { imagen_url: x.imagen } : {}),
       }
-      if (x.id) return luego(actualizar('productos', x.id, fila).then(() => x.id!))
+      if (x.id) {
+        const anterior = contexto().db.productos.find((p) => p.id === x.id)?.imagen
+        return luego(actualizar('productos', x.id, fila).then(async () => {
+          if (anterior && x.imagen !== undefined && anterior !== x.imagen) await borrarFoto(anterior)
+          return x.id!
+        }))
+      }
       return luego((async () => {
         const id = await insertar('productos', { ...fila, empresa_id: empresaId() })
         const inicial = Math.max(0, Math.floor(x.stockInicial ?? 0))
@@ -258,6 +280,24 @@ export function accionesRemotas(contexto: () => Contexto, recargar: () => Promis
     ajustarStock: (x) => {
       validar((d, c) => ajustarStock(d, c, x))
       return luego(rpc('ajustar_stock', { p_producto_id: x.productoId, p_tipo: x.tipo, p_cantidad: x.cantidad, p_motivo: x.motivo.trim() }).then(() => undefined))
+    },
+
+    subirImagenProducto: async (foto) => {
+      exigir(contexto().ctx, 'productos.gestionar')
+      const ruta = `${empresaId()}/${crypto.randomUUID()}.jpg`
+      const { error: e } = await sb().storage.from(BUCKET_FOTOS).upload(ruta, foto, { contentType: 'image/jpeg', cacheControl: '31536000' })
+      if (e) {
+        console.error(e)
+        if (/bucket not found/i.test(e.message)) throw new ReglaNegocioError('Falta ejecutar supabase/05_imagenes_productos.sql en Supabase.')
+        if (/row-level security|unauthorized/i.test(e.message)) throw new ReglaNegocioError('Solo el administrador puede subir fotos de productos.')
+        throw new ReglaNegocioError(`No se pudo subir la foto: ${e.message}`)
+      }
+      return sb().storage.from(BUCKET_FOTOS).getPublicUrl(ruta).data.publicUrl
+    },
+
+    reponerStock: (x) => {
+      validar((d, c) => reponerStock(d, c, x))
+      return luego(rpc('reponer_stock', { p_producto_id: x.productoId, p_cantidad: x.cantidad, p_motivo: x.motivo.trim() }).then(() => undefined))
     },
 
     crearProforma: (x) => {
