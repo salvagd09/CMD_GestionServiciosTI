@@ -30,14 +30,18 @@ volver a los datos demo.
 ## Conectar con Supabase (PostgreSQL)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor** ejecuta `supabase/01_esquema.sql` y luego `supabase/02_datos_demo.sql`
-   (crea la empresa, el catálogo, los clientes y las invitaciones de los usuarios).
+2. En **SQL Editor** ejecuta en orden `supabase/01_esquema.sql`, `02_datos_demo.sql` (crea la empresa, el
+   catálogo, los clientes y las invitaciones), `03_tareas_programadas.sql`, `04_reponer_stock.sql`
+   (permite que los vendedores registren la llegada de stock nuevo) y `05_imagenes_productos.sql`
+   (fotos de los productos en Supabase Storage).
 3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
    (**Project Settings → API**). Reinicia `npm run dev`.
 4. Cada usuario invitado entra a la app, elige **«Me invitaron: crear mi cuenta»** y se registra con su
    correo (o el administrador lo crea en **Authentication → Users → Add user**). Solo los correos
    invitados pueden registrarse; el perfil y el rol se crean automáticamente.
 5. Para invitar más usuarios: **Usuarios y roles → Nuevo usuario** (respeta el límite del plan).
+6. Fotos de productos: el administrador entra a **Productos → Editar (lápiz) → Subir foto**. La app reduce la foto a
+   800 px y la guarda en el bucket público `productos`; sin foto se muestra el ícono de la categoría.
 
 Opcional: en **Authentication → URL Configuration** pon la URL donde se publica la app (para los enlaces
 de confirmación y de recuperación de contraseña). Si desactivas *Confirm email* en **Authentication →

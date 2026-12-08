@@ -11,6 +11,7 @@ export function guardarProducto(db: Database, ctx: Ctx, input: ProductoInput): R
   validar(input.categoria.trim(), 'La categoría es obligatoria.')
   validar(input.precio > 0, 'El precio debe ser mayor a cero.')
   validar(input.stockMinimo >= 0, 'El stock mínimo no puede ser negativo.')
+  validar(!input.imagen || /^(https:\/\/|data:image\/)/.test(input.imagen), 'La foto del producto no es válida.')
   const d = clonar(db)
   if (input.id) {
     const p = d.productos.find((x) => x.id === input.id)
@@ -23,7 +24,7 @@ export function guardarProducto(db: Database, ctx: Ctx, input: ProductoInput): R
   const nuevo: Producto = {
     id: uid(), codigo: `CMD-${pad(d.seq.producto, 3)}`, nombre: input.nombre.trim(), categoria: input.categoria.trim(),
     descripcion: input.descripcion, medidas: input.medidas, color: input.color, precio: input.precio,
-    stock, stockMinimo: input.stockMinimo, activo: input.activo,
+    stock, stockMinimo: input.stockMinimo, activo: input.activo, imagen: input.imagen || undefined,
   }
   d.productos.push(nuevo)
   if (stock > 0) registrarMovimiento(d, ctx, nuevo, 'ENTRADA', stock, 'Stock inicial del producto')
@@ -55,6 +56,19 @@ export function ajustarStock(
   validar(p.stock + delta >= 0, `Stock insuficiente: solo hay ${p.stock} unidades.`)
   registrarMovimiento(d, ctx, p, input.tipo, delta, input.motivo.trim())
   return { db: d, log: { accion: 'Movimiento de inventario', modulo: 'Productos e inventario', detalle: `${input.tipo} ${delta > 0 ? '+' : ''}${delta} · ${p.codigo} (${p.stock} en stock)` } }
+}
+
+/** Reposición: registra la llegada de stock nuevo (ENTRADA). Disponible para vendedores y administrador. */
+export function reponerStock(db: Database, ctx: Ctx, input: { productoId: string; cantidad: number; motivo: string }): Resultado {
+  exigir(ctx, 'inventario.reponer')
+  validar(Number.isInteger(input.cantidad) && input.cantidad > 0, 'La cantidad debe ser un número entero mayor a cero.')
+  validar(input.cantidad <= 10000, 'La cantidad es demasiado grande; revisa el número ingresado.')
+  validar(input.motivo.trim(), 'Indica el motivo o la guía de la reposición.')
+  const d = clonar(db)
+  const p = d.productos.find((x) => x.id === input.productoId)
+  validar(p, 'Producto no encontrado.')
+  registrarMovimiento(d, ctx, p, 'ENTRADA', input.cantidad, input.motivo.trim())
+  return { db: d, log: { accion: 'Reposición de stock', modulo: 'Productos e inventario', detalle: `ENTRADA +${input.cantidad} · ${p.codigo} (${p.stock} en stock)` } }
 }
 
 /** Modifica `d` en el sitio. Uso interno de los servicios. */

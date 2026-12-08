@@ -181,6 +181,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .btn.verde:hover { background: #17722f; }
 .btn.borde { background: #fff; color: #333; border-color: #d6d6d6; }
 .btn.borde:hover { border-color: var(--rojo); color: var(--rojo); }
+.btn.borde.reponer:hover, .btn.borde.reponer:focus-visible { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 .btn.texto { background: none; color: var(--azul-link); padding: 6px 8px; }
 .btn.texto:hover { color: var(--rojo); }
 .btn.chico { padding: 6px 11px; font-size: 11.5px; }
@@ -294,7 +295,11 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .productos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; }
 .producto-card { border: 1px solid var(--borde); background: #fff; display: flex; flex-direction: column; }
 .producto-card .img { aspect-ratio: 1.15; display: grid; place-items: center; background: linear-gradient(180deg, #fff, #f6f7f9); color: var(--logo-azul); position: relative; }
-.producto-card .img .badge { position: absolute; top: 10px; left: 10px; }
+.producto-card .img .badge { position: absolute; top: 10px; left: 10px; z-index: 1; }
+.producto-card .img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+.foto-campo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.foto-vista { width: 128px; height: 110px; border: 1px solid var(--borde); background: #f6f7f9; display: grid; place-items: center; color: var(--logo-azul); overflow: hidden; }
+.foto-vista img { width: 100%; height: 100%; object-fit: contain; }
 .producto-card .cuerpo { padding: 14px 16px 16px; display: grid; gap: 6px; flex: 1; }
 .producto-card .nombre { font-family: var(--font-titulo); text-transform: uppercase; font-size: 14.5px; color: #333; }
 .producto-card .precio { color: var(--azul-link); font-weight: 700; font-size: 18px; font-family: var(--font-titulo); }

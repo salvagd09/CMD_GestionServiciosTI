@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { StockBadge } from '../../components/estados'
 import { Icon, iconoCategoria } from '../../components/Icon'
 import { Migas } from '../../components/Layout'
 import { Badge, Caja, Campo, Modal, Tabla, TituloPagina, Vacio } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
+import { prepararImagen } from '../../core/imagen'
 import { normalizar, soles } from '../../core/format'
 import { Link, navigate, useRoute } from '../../core/router'
 import type { Producto } from '../../core/types'
 import { categorias, type ProductoInput } from '../../services/productos'
+import { BotonReponer, ReponerStockModal } from './ReponerStock'
 
 type Orden = 'nombre' | 'precio-asc' | 'precio-desc' | 'stock'
 
@@ -22,6 +24,8 @@ export default function Catalogo() {
   const [soloDisp, setSoloDisp] = useState(false)
   const [pagina, setPagina] = useState(1)
   const [editar, setEditar] = useState<Producto | 'nuevo' | null>(null)
+  const [reponer, setReponer] = useState<Producto | null>(null)
+  const repone = puede('inventario.reponer')
   const verId = query.get('ver')
   const ver = db.productos.find((p) => p.id === verId)
   const cats = categorias(db)
@@ -87,7 +91,7 @@ export default function Catalogo() {
                     <article key={p.id} className="producto-card" style={{ opacity: p.activo ? 1 : 0.55 }}>
                       <Link to={`/catalogo?ver=${p.id}`} className="img" aria-label={`Ver ${p.nombre}`}>
                         <StockBadge p={p} />
-                        <Icon name={iconoCategoria(p.categoria)} size={74} stroke={1.1} />
+                        <FotoProducto p={p} tam={74} />
                       </Link>
                       <div className="cuerpo">
                         <Link to={`/catalogo?ver=${p.id}`} className="nombre">{p.nombre}</Link>
@@ -98,6 +102,7 @@ export default function Catalogo() {
                           {!p.activo && <Badge tono="gris">Inactivo</Badge>}
                           {gestiona && <button className="btn-ico" onClick={() => setEditar(p)} aria-label="Editar"><Icon name="edit" size={15} /></button>}
                         </div>
+                        <BotonReponer producto={p} chico onClick={setReponer} />
                       </div>
                     </article>
                   ))}
@@ -114,7 +119,9 @@ export default function Catalogo() {
                 { titulo: 'Precio', clase: 'num', celda: (p) => soles(p.precio) },
                 { titulo: 'Stock', celda: (p) => <StockBadge p={p} /> },
                 { titulo: 'Estado', celda: (p) => (p.activo ? <Badge tono="ok">Activo</Badge> : <Badge tono="gris">Inactivo</Badge>) },
-                ...(gestiona ? [{ titulo: '', clase: 'acc', celda: (p: Producto) => <button className="btn-ico" onClick={() => setEditar(p)} aria-label="Editar"><Icon name="edit" size={15} /></button> }] : []),
+                ...(gestiona || repone ? [{ titulo: '', clase: 'acc', celda: (p: Producto) => <span className="fila" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                  <BotonReponer producto={p} chico corto onClick={setReponer} />
+                  {gestiona && <button className="btn-ico" onClick={() => setEditar(p)} aria-label="Editar"><Icon name="edit" size={15} /></button>}</span> }] : []),
               ]} />
           )}
         </div>
@@ -125,11 +132,12 @@ export default function Catalogo() {
           pie={<>
             {gestiona && <button className="btn borde" onClick={() => ejecutar((a) => a.cambiarEstadoProducto(ver.id), 'Estado actualizado.')}>{ver.activo ? 'Desactivar' : 'Activar'}</button>}
             {gestiona && <button className="btn borde" onClick={() => { navigate('/catalogo'); setEditar(ver) }}>Editar</button>}
+            <BotonReponer producto={ver} onClick={(p) => { navigate('/catalogo'); setReponer(p) }} />
             {puede('proformas.generar') && ver.activo && <Link className="btn borde" to={`/proformas/nueva?producto=${ver.id}`}>Generar proforma</Link>}
             {puede('ventas.registrar') && ver.activo && ver.stock > 0 && <Link className="btn" to={`/ventas/nueva?producto=${ver.id}`}>Vender</Link>}
           </>}>
           <div className="grid grid-2">
-            <div className="producto-card"><div className="img"><Icon name={iconoCategoria(ver.categoria)} size={110} stroke={1} /></div></div>
+            <div className="producto-card"><div className="img"><FotoProducto p={ver} tam={110} /></div></div>
             <div>
               <p className="precio" style={{ fontSize: 26, color: 'var(--azul-link)', fontWeight: 700, margin: '0 0 10px' }}>{soles(ver.precio)}</p>
               <StockBadge p={ver} />
@@ -145,20 +153,71 @@ export default function Catalogo() {
           </div>
         </Modal>
       )}
+      {reponer && <ReponerStockModal producto={db.productos.find((p) => p.id === reponer.id) ?? reponer} onClose={() => setReponer(null)} />}
       {editar && <ProductoModal producto={editar === 'nuevo' ? undefined : editar} onClose={() => setEditar(null)} />}
     </>
   )
 }
 
+/** Foto del producto o, si no tiene, el ícono de su categoría. */
+function FotoProducto({ p, tam }: { p: Producto; tam: number }) {
+  return p.imagen
+    ? <img src={p.imagen} alt={p.nombre} loading="lazy" />
+    : <Icon name={iconoCategoria(p.categoria)} size={tam} stroke={tam > 90 ? 1 : 1.1} />
+}
+
 function ProductoModal({ producto, onClose }: { producto?: Producto; onClose: () => void }) {
   const { db, ejecutar } = useApp()
   const [f, setF] = useState<ProductoInput>(producto ? { ...producto } : { nombre: '', categoria: '', descripcion: '', medidas: '', color: '', precio: 0, stockMinimo: 2, activo: true, stockInicial: 0 })
+  const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null) // foto nueva, aún sin subir
+  const [ocupado, setOcupado] = useState<'' | 'foto' | 'guardar'>('')
   const set = <K extends keyof ProductoInput>(k: K, v: ProductoInput[K]) => setF((x) => ({ ...x, [k]: v }))
-  const guardar = async () => { if (await ejecutar((a) => a.guardarProducto(f), producto ? 'Producto actualizado.' : 'Producto creado.')) onClose() }
+  const vista = foto?.url ?? f.imagen
+
+  const elegirFoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo) return
+    setOcupado('foto')
+    const blob = await ejecutar(() => prepararImagen(archivo))
+    setOcupado('')
+    if (!(blob instanceof Blob)) return
+    if (foto) URL.revokeObjectURL(foto.url)
+    setFoto({ blob, url: URL.createObjectURL(blob) })
+  }
+  const quitarFoto = () => {
+    if (foto) URL.revokeObjectURL(foto.url)
+    setFoto(null)
+    set('imagen', '')
+  }
+  // La foto se sube recién al guardar (si se cancela, no queda ningún archivo en el servidor)
+  const guardar = async () => {
+    setOcupado('guardar')
+    const ok = await ejecutar(async (a) => {
+      const imagen = foto ? await a.subirImagenProducto(foto.blob) : f.imagen
+      return a.guardarProducto({ ...f, imagen })
+    }, producto ? 'Producto actualizado.' : 'Producto creado.')
+    setOcupado('')
+    if (ok) { if (foto) URL.revokeObjectURL(foto.url); onClose() }
+  }
   return (
     <Modal titulo={producto ? `Editar ${producto.codigo}` : 'Nuevo producto'} onClose={onClose}
-      pie={<><button className="btn borde" onClick={onClose}>Cancelar</button><button className="btn" onClick={guardar}>Guardar</button></>}>
+      pie={<><button className="btn borde" onClick={onClose}>Cancelar</button><button className="btn" onClick={guardar} disabled={ocupado !== ''}>{ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}</button></>}>
       <div className="form-grid">
+        <Campo label="Foto del producto" className="full" ayuda="JPG, PNG o WebP. Se reduce automáticamente a 800 px para que cargue rápido.">
+          <div className="foto-campo">
+            <div className="foto-vista">
+              {vista ? <img src={vista} alt="Vista previa de la foto" /> : <Icon name={iconoCategoria(f.categoria)} size={48} stroke={1.1} />}
+            </div>
+            <div className="fila">
+              <label className="btn borde chico">
+                <Icon name="upload" size={14} /> {ocupado === 'foto' ? 'Procesando…' : vista ? 'Cambiar foto' : 'Subir foto'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={elegirFoto} disabled={ocupado !== ''} />
+              </label>
+              {vista && <button type="button" className="btn texto chico" onClick={quitarFoto}><Icon name="trash" size={14} /> Quitar</button>}
+            </div>
+          </div>
+        </Campo>
         <Campo label="Nombre" req className="full"><input className="input" value={f.nombre} onChange={(e) => set('nombre', e.target.value)} /></Campo>
         <Campo label="Categoría" req>
           <input className="input" list="cats" value={f.categoria} onChange={(e) => set('categoria', e.target.value)} />
@@ -172,7 +231,7 @@ function ProductoModal({ producto, onClose }: { producto?: Producto; onClose: ()
         <Campo label="Descripción" className="full"><textarea className="textarea" value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} /></Campo>
         <label className="check full"><input type="checkbox" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} /> Producto activo (visible en el catálogo)</label>
       </div>
-      {producto && <p className="texto-sec">El stock se modifica desde el módulo de Inventario para mantener la trazabilidad de movimientos.</p>}
+      {producto && <p className="texto-sec">El stock se modifica con «Reponer stock» o desde el módulo de Inventario para mantener la trazabilidad de movimientos.</p>}
     </Modal>
   )
 }
