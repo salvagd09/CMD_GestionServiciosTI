@@ -71,6 +71,34 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .menu-cuenta a:hover, .menu-cuenta button:hover { background: var(--fondo-2); color: var(--rojo); }
 
+/* ---------- Campana de notificaciones (recordatorios de cobro) ---------- */
+.notificaciones { position: relative; flex: none; }
+.campana {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #fff;
+}
+.campana:hover, .campana[aria-expanded="true"] { background: rgba(255,255,255,.2); }
+.campana-contador {
+  position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--rojo); color: #fff; border: 2px solid var(--azul); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center;
+}
+.menu-notificaciones {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-width: calc(100vw - 24px); background: #fff; color: var(--texto);
+  box-shadow: var(--sombra); border: 1px solid var(--borde); z-index: 50;
+}
+.menu-notificaciones .cab { padding: 12px 16px; border-bottom: 1px solid var(--borde); display: grid; gap: 2px; }
+.menu-notificaciones .cab b { font-family: var(--font-titulo); text-transform: uppercase; font-size: 13.5px; }
+.menu-notificaciones .cab small, .menu-notificaciones li small { color: var(--texto-3); }
+.menu-notificaciones ul { list-style: none; margin: 0; padding: 4px 0; max-height: 330px; overflow-y: auto; }
+.menu-notificaciones li a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 16px; color: var(--texto); }
+.menu-notificaciones li a:hover { background: var(--fondo-2); }
+.menu-notificaciones li .icono { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fdecec; color: var(--rojo); }
+.menu-notificaciones li .texto { display: grid; gap: 2px; min-width: 0; }
+.menu-notificaciones li b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-notificaciones li strong { color: var(--rojo); }
+.menu-notificaciones .vacio { margin: 0; padding: 18px 16px; color: var(--texto-3); display: flex; gap: 8px; align-items: center; }
+.menu-notificaciones .pie-notif { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 11px; border-top: 1px solid var(--borde); font-weight: 700; font-size: 13px; }
+
 /* ---------- Barra principal (logo + título + menú + cuenta) ---------- */
 .barra-app { background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 60; box-shadow: 0 2px 10px rgba(5, 30, 70, .25); }
 .barra-app .contenedor { display: flex; align-items: center; min-height: 66px; gap: 20px; }
@@ -384,6 +412,8 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .barra-titulo { display: grid; }
   .barra-app .contenedor { flex-wrap: wrap; gap: 12px; padding: 10px 0; }
   .mi-cuenta { margin-left: auto; }
+  .notificaciones { margin-left: auto; }
+  .notificaciones + .mi-cuenta { margin-left: 0; }
   .nav-links { display: none; flex-basis: 100%; order: 3; flex-direction: column; gap: 0; justify-content: flex-start; }
   .nav-links.abierto { display: flex; }
   .nav-links a { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.14); font-size: 14px; }
