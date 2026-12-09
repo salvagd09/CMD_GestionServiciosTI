@@ -71,7 +71,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .menu-cuenta a:hover, .menu-cuenta button:hover { background: var(--fondo-2); color: var(--rojo); }
 
-/* ---------- Campana de notificaciones (recordatorios de cobro) ---------- */
+/* ---------- Campana de notificaciones (cobros, stock bajo, proformas por vencer) ---------- */
 .notificaciones { position: relative; flex: none; }
 .campana {
   position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
@@ -83,21 +83,33 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--rojo); color: #fff; border: 2px solid var(--azul); font-size: 11px; font-weight: 800; line-height: 16px; text-align: center;
 }
 .menu-notificaciones {
-  position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-width: calc(100vw - 24px); background: #fff; color: var(--texto);
+  position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 24px); background: #fff; color: var(--texto);
   box-shadow: var(--sombra); border: 1px solid var(--borde); z-index: 50;
 }
-.menu-notificaciones .cab { padding: 12px 16px; border-bottom: 1px solid var(--borde); display: grid; gap: 2px; }
+.menu-notificaciones .cab { padding: 12px 16px; border-bottom: 1px solid var(--borde); display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+.menu-notificaciones .cab small { grid-column: 1; }
+.menu-notificaciones .cab .marcar-todo { grid-column: 2; grid-row: 1 / span 2; background: none; border: 0; cursor: pointer; color: var(--azul-link); font-weight: 700; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+.menu-notificaciones .cab .marcar-todo:hover { color: var(--rojo); }
 .menu-notificaciones .cab b { font-family: var(--font-titulo); text-transform: uppercase; font-size: 13.5px; }
-.menu-notificaciones .cab small, .menu-notificaciones li small { color: var(--texto-3); }
-.menu-notificaciones ul { list-style: none; margin: 0; padding: 4px 0; max-height: 330px; overflow-y: auto; }
-.menu-notificaciones li a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 16px; color: var(--texto); }
-.menu-notificaciones li a:hover { background: var(--fondo-2); }
-.menu-notificaciones li .icono { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fdecec; color: var(--rojo); }
-.menu-notificaciones li .texto { display: grid; gap: 2px; min-width: 0; }
-.menu-notificaciones li b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-notificaciones li strong { color: var(--rojo); }
+.menu-notificaciones .cab small, .seccion-notif small { color: var(--texto-3); }
+.menu-notificaciones .secciones { max-height: min(460px, calc(100vh - 110px)); overflow-y: auto; }
+.seccion-notif + .seccion-notif { border-top: 1px solid var(--borde); }
+.seccion-notif .titulo-seccion { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px 4px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2, #555); }
+.seccion-notif .titulo-seccion em { font-style: normal; background: var(--fondo-2); border-radius: 10px; padding: 0 7px; margin-left: 4px; }
+.seccion-notif .titulo-seccion a { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 12px; }
+.seccion-notif ul { list-style: none; margin: 0; padding: 0 0 6px; }
+.seccion-notif li a { display: flex; gap: 12px; align-items: flex-start; padding: 8px 16px; color: var(--texto); }
+.seccion-notif li a:hover { background: var(--fondo-2); }
+.seccion-notif .icono { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+.seccion-notif.rojo .icono { background: #fdecec; color: var(--rojo); }
+.seccion-notif.ambar .icono { background: #fff4e0; color: #b86e00; }
+.seccion-notif.azul .icono { background: #e8f0fd; color: var(--azul-link); }
+.seccion-notif.rojo strong { color: var(--rojo); }
+.seccion-notif.ambar strong { color: #b86e00; }
+.seccion-notif.azul strong { color: var(--azul-link); }
+.seccion-notif .texto { display: grid; gap: 2px; min-width: 0; }
+.seccion-notif .texto b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-notificaciones .vacio { margin: 0; padding: 18px 16px; color: var(--texto-3); display: flex; gap: 8px; align-items: center; }
-.menu-notificaciones .pie-notif { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 11px; border-top: 1px solid var(--borde); font-weight: 700; font-size: 13px; }
 
 /* ---------- Barra principal (logo + título + menú + cuenta) ---------- */
 .barra-app { background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 60; box-shadow: 0 2px 10px rgba(5, 30, 70, .25); }

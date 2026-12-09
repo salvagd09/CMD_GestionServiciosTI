@@ -68,7 +68,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <Notificaciones />
+          <Notificaciones key={user.id} />
           <div className="mi-cuenta" ref={cuentaRef}>
             <button onClick={() => setMenuCuenta((v) => !v)} aria-expanded={menuCuenta}>
               <Icon name="user" size={15} /> <span className="mi-cuenta-nombre">{user.nombre}</span> <Icon name="chevron" size={14} />
