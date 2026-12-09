@@ -5,6 +5,7 @@ import { PLANES, ROLES } from '../core/format'
 import type { Permiso } from '../core/permissions'
 import { Link, useRoute } from '../core/router'
 import { Icon, type IconName } from './Icon'
+import { Notificaciones } from './Notificaciones'
 
 export function Logo({ alto = 62 }: { alto?: number }) {
   const s = alto / 62
@@ -67,6 +68,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <Notificaciones />
           <div className="mi-cuenta" ref={cuentaRef}>
             <button onClick={() => setMenuCuenta((v) => !v)} aria-expanded={menuCuenta}>
               <Icon name="user" size={15} /> <span className="mi-cuenta-nombre">{user.nombre}</span> <Icon name="chevron" size={14} />

@@ -5,7 +5,7 @@ import { Migas } from '../../components/Layout'
 import { Badge, Caja, CanalTag, Tabla, TituloPagina } from '../../components/ui'
 import { nombreDe, useApp } from '../../core/AppContext'
 import { DESTINOS, fecha, fechaHora, METODOS, soles } from '../../core/format'
-import { Link } from '../../core/router'
+import { Link, useRoute } from '../../core/router'
 import type { Pago, Venta } from '../../core/types'
 import { abonoRequerido, pagado, porValidar, saldo } from '../../services/ventas'
 import { RegistrarPagoModal, ValidarPagoModal } from './PagoModal'
@@ -15,7 +15,12 @@ type Vista = 'validar' | 'pendientes' | 'saldos' | 'recordatorios' | 'historial'
 export default function Pagos() {
   const { db, puede, modo, ejecutar } = useApp()
   const n = nombreDe(db)
-  const [vista, setVista] = useState<Vista>('validar')
+  // ?vista=recordatorios abre directamente esa pestaña (enlace desde la campana de notificaciones)
+  const { query } = useRoute()
+  const vistaUrl = query.get('vista') as Vista | null
+  const [vista, setVista] = useState<Vista>(vistaUrl ?? 'validar')
+  const [vistaUrlPrevia, setVistaUrlPrevia] = useState(vistaUrl)
+  if (vistaUrl !== vistaUrlPrevia) { setVistaUrlPrevia(vistaUrl); if (vistaUrl) setVista(vistaUrl) }
   const [validar, setValidar] = useState<{ v: Venta; p: string } | null>(null)
   const [pagar, setPagar] = useState<Venta | null>(null)
   const opera = puede('pagos.validar')
@@ -30,10 +35,12 @@ export default function Pagos() {
     { id: 'validar', t: 'Abonos por validar', c: porValidarLista.length },
     { id: 'pendientes', t: 'Solicitudes web pendientes', c: pendientes.length },
     { id: 'saldos', t: 'Saldos por cobrar', c: conSaldo.length },
-    ...(modo === 'supabase' ? [{ id: 'recordatorios' as const, t: 'Recordatorios de cobro', c: recordatorios.length }] : []),
+    ...(modo === 'supabase' || db.recordatorios ? [{ id: 'recordatorios' as const, t: 'Recordatorios de cobro', c: recordatorios.length }] : []),
     { id: 'historial', t: 'Historial de pagos', c: historial.length },
   ]
   type FilaPago = { v: Venta; p: Pago }
+  // Si la URL pide una pestaña que no existe en este modo, se muestra la primera
+  const actual = vistas.find((x) => x.id === vista) ?? vistas[0]
 
   return (
     <>
@@ -43,7 +50,7 @@ export default function Pagos() {
           <Caja titulo="Pagos y saldos">
             <ul className="lista-num">
               {vistas.map((x, i) => (
-                <li key={x.id}><button className={vista === x.id ? 'activo' : ''} onClick={() => setVista(x.id)}><span className="num">{i + 1}</span>{x.t}<span className="cuenta">{x.c}</span></button></li>
+                <li key={x.id}><button className={actual.id === x.id ? 'activo' : ''} onClick={() => setVista(x.id)}><span className="num">{i + 1}</span>{x.t}<span className="cuenta">{x.c}</span></button></li>
               ))}
             </ul>
           </Caja>
@@ -58,10 +65,10 @@ export default function Pagos() {
         </aside>
 
         <div>
-          <TituloPagina titulo={vistas.find((x) => x.id === vista)!.t}
-            sub={{ validar: 'Comprobantes de abono enviados por clientes que esperan validación.', pendientes: 'Pedidos de la página web que aún no se registran como venta efectiva.', saldos: 'Ventas confirmadas con monto pendiente de cobro.', recordatorios: 'Avisos diarios del sistema sobre ventas con saldo pendiente. Se cierran solos cuando la venta se paga.', historial: 'Todos los pagos registrados en el sistema.' }[vista]} />
+          <TituloPagina titulo={actual.t}
+            sub={{ validar: 'Comprobantes de abono enviados por clientes que esperan validación.', pendientes: 'Pedidos de la página web que aún no se registran como venta efectiva.', saldos: 'Ventas confirmadas con monto pendiente de cobro.', recordatorios: 'Avisos diarios del sistema sobre ventas con saldo pendiente. Se cierran solos cuando la venta se paga.', historial: 'Todos los pagos registrados en el sistema.' }[actual.id]} />
 
-          {vista === 'validar' && (
+          {actual.id === 'validar' && (
             <Tabla<FilaPago> filas={porValidarLista} clave={(x) => x.p.id} etiqueta="abonos" vacio="No hay abonos por validar."
               columnas={[
                 { titulo: 'Venta', celda: ({ v }) => <Link to={`/ventas/${v.id}`}><b>{v.numero}</b></Link> },
@@ -75,7 +82,7 @@ export default function Pagos() {
               ]} />
           )}
 
-          {vista === 'pendientes' && (
+          {actual.id === 'pendientes' && (
             <Tabla filas={pendientes} clave={(v) => v.id} etiqueta="solicitudes" vacio="No hay solicitudes web pendientes."
               columnas={[
                 { titulo: 'Venta', celda: (v) => <Link to={`/ventas/${v.id}`}><b>{v.numero}</b></Link> },
@@ -89,7 +96,7 @@ export default function Pagos() {
               ]} />
           )}
 
-          {vista === 'saldos' && (
+          {actual.id === 'saldos' && (
             <Tabla filas={conSaldo} clave={(v) => v.id} etiqueta="ventas con saldo" vacio="No hay saldos pendientes."
               columnas={[
                 { titulo: 'Venta', celda: (v) => <Link to={`/ventas/${v.id}`}><b>{v.numero}</b></Link> },
@@ -104,7 +111,7 @@ export default function Pagos() {
               ]} />
           )}
 
-          {vista === 'recordatorios' && (
+          {actual.id === 'recordatorios' && (
             <Tabla filas={recordatorios} clave={(r) => r.id} etiqueta="recordatorios" vacio="No hay recordatorios de cobro pendientes."
               columnas={[
                 { titulo: 'Venta', celda: (r) => <Link to={`/ventas/${r.ventaId}`}><b>{db.ventas.find((v) => v.id === r.ventaId)?.numero ?? '—'}</b></Link> },
@@ -123,7 +130,7 @@ export default function Pagos() {
               ]} />
           )}
 
-          {vista === 'historial' && (
+          {actual.id === 'historial' && (
             <Tabla<FilaPago> filas={historial} clave={(x) => x.p.id} etiqueta="pagos" porPagina={15}
               columnas={[
                 { titulo: 'Fecha', celda: ({ p }) => fecha(p.fecha) },
