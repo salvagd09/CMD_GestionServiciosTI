@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { InputContrasena } from '../../components/CampoContrasena'
 import { Icon } from '../../components/Icon'
 import { Logo } from '../../components/Layout'
 import { Aviso, Campo } from '../../components/ui'
@@ -95,13 +96,13 @@ export default function Login() {
             )}
             {vista !== 'recuperar' && (
               <Campo label={vista === 'ingresar' ? 'Contraseña' : 'Contraseña nueva'} req ayuda={vista === 'ingresar' ? undefined : 'Mínimo 6 caracteres.'}>
-                <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                <InputContrasena key={vista} value={password} onChange={(e) => setPassword(e.target.value)}
                   autoComplete={vista === 'ingresar' ? 'current-password' : 'new-password'} required minLength={vista === 'ingresar' ? undefined : 6} />
               </Campo>
             )}
             {(vista === 'crear' || vista === 'nueva') && (
               <Campo label="Repite la contraseña" req>
-                <input className="input" type="password" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" required />
+                <InputContrasena key={vista} value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" required />
               </Campo>
             )}
             <button className="btn" type="submit" disabled={enviando}>

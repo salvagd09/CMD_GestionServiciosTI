@@ -5,6 +5,7 @@ import { Campo, Tabla, TituloPagina } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
 import { fecha, normalizar, soles } from '../../core/format'
 import { Link, navigate, useRoute } from '../../core/router'
+import type { Cliente } from '../../core/types'
 import { ClienteFormModal } from './ClienteForm'
 
 export default function Clientes() {
@@ -12,6 +13,7 @@ export default function Clientes() {
   const { query } = useRoute()
   const [q, setQ] = useState('')
   const [nuevo, setNuevo] = useState(query.get('nuevo') === '1')
+  const [editar, setEditar] = useState<Cliente | null>(null)
 
   const filas = useMemo(() => {
     const t = normalizar(q.trim())
@@ -44,8 +46,14 @@ export default function Clientes() {
           { titulo: 'Compras', clase: 'num', celda: (f) => f.compras },
           { titulo: 'Monto acumulado', clase: 'num', celda: (f) => soles(f.monto) },
           { titulo: 'Última compra', celda: (f) => (f.ultima ? fecha(f.ultima) : <span className="texto-sec">—</span>) },
-          { titulo: '', clase: 'acc', celda: ({ c }) => <Link className="btn-ico" to={`/clientes/${c.id}`} aria-label="Ver historial"><Icon name="eye" size={15} /></Link> },
+          { titulo: '', clase: 'acc', celda: ({ c }) => (
+            <span className="fila" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap', gap: 6 }}>
+              {puede('clientes.editar') && <button className="btn borde chico hover-rojo" onClick={() => setEditar(c)} aria-label={`Editar a ${c.nombre}`}><Icon name="edit" size={14} /> Editar</button>}
+              <Link className="btn-ico" to={`/clientes/${c.id}`} aria-label="Ver historial" title="Ver historial"><Icon name="eye" size={15} /></Link>
+            </span>
+          ) },
         ]} />
+      {editar && <ClienteFormModal cliente={editar} onClose={() => setEditar(null)} />}
       {nuevo && <ClienteFormModal onClose={() => setNuevo(false)} onSaved={(id) => navigate(`/clientes/${id}`)} />}
     </>
   )

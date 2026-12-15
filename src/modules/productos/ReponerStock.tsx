@@ -9,7 +9,7 @@ export function BotonReponer({ producto, chico, corto, onClick }: { producto: Pr
   const { puede } = useApp()
   if (!puede('inventario.reponer')) return null
   return (
-    <button className={`btn borde reponer ${chico ? 'chico' : ''}`} onClick={() => onClick(producto)} title="Registrar la llegada de stock nuevo"
+    <button className={`btn borde hover-rojo ${chico ? 'chico' : ''}`} onClick={() => onClick(producto)} title="Registrar la llegada de stock nuevo"
       aria-label={`Reponer stock de ${producto.nombre}`} style={{ whiteSpace: 'nowrap' }}>
       <Icon name="box" size={14} /> {corto ? 'Reponer' : 'Reponer stock'}
     </button>

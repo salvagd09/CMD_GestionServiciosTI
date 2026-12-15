@@ -32,8 +32,9 @@ volver a los datos demo.
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En **SQL Editor** ejecuta en orden `supabase/01_esquema.sql`, `02_datos_demo.sql` (crea la empresa, el
    catálogo, los clientes y las invitaciones), `03_tareas_programadas.sql`, `04_reponer_stock.sql`
-   (permite que los vendedores registren la llegada de stock nuevo) y `05_imagenes_productos.sql`
-   (fotos de los productos en Supabase Storage).
+   (permite que los vendedores registren la llegada de stock nuevo), `05_imagenes_productos.sql`
+   (fotos de los productos en Supabase Storage) y `06_admin_edita_clientes.sql` (el administrador también
+   registra y edita clientes).
 3. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`
    (**Project Settings → API**). Reinicia `npm run dev`.
 4. Cada usuario invitado entra a la app, elige **«Me invitaron: crear mi cuenta»** y se registra con su

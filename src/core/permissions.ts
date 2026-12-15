@@ -20,12 +20,11 @@ export type Permiso =
   | 'empresa.configurar'
 
 // inventario.reponer: registrar la llegada de stock nuevo (entrada); salidas y ajustes son del administrador
-const comunes: Permiso[] = ['dashboard.ver', 'clientes.ver', 'catalogo.ver', 'inventario.reponer']
+const comunes: Permiso[] = ['dashboard.ver', 'clientes.ver', 'clientes.editar', 'catalogo.ver', 'inventario.reponer']
 
 export const PERMISOS_POR_ROL: Record<Rol, Permiso[]> = {
   VENDEDOR: [
     ...comunes,
-    'clientes.editar',
     'ventas.registrar',
     'pagos.validar',
     'proformas.generar',

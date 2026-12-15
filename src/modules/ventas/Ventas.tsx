@@ -6,9 +6,10 @@ import { CanalTag, Campo, Kpi, Tabla, TituloPagina } from '../../components/ui'
 import { nombreDe, useApp } from '../../core/AppContext'
 import { CANALES, fecha, isoDate, normalizar, soles } from '../../core/format'
 import { Link } from '../../core/router'
-import type { Canal, EstadoVenta } from '../../core/types'
+import type { Canal, EstadoVenta, Venta } from '../../core/types'
 import { resumen } from '../../services/reportes'
 import { saldo } from '../../services/ventas'
+import { ComprobanteModal } from './ComprobanteModal'
 
 export default function Ventas() {
   const { db, user, puede } = useApp()
@@ -20,6 +21,7 @@ export default function Ventas() {
   const [vendedor, setVendedor] = useState(supervisa ? '' : user!.id)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
+  const [editar, setEditar] = useState<Venta | null>(null)
 
   const filas = useMemo(() => {
     const t = normalizar(q.trim())
@@ -76,7 +78,7 @@ export default function Ventas() {
 
       <Tabla filas={filas} clave={(v) => v.id} etiqueta="ventas"
         columnas={[
-          { titulo: 'N.°', celda: (v) => <Link to={`/ventas/${v.id}`}><b>{v.numero}</b></Link> },
+          { titulo: 'N.°', celda: (v) => <Link to={`/ventas/${v.id}`}><b style={{ whiteSpace: 'nowrap' }}>{v.numero}</b></Link> },
           { titulo: 'Fecha', celda: (v) => fecha(v.fecha) },
           { titulo: 'Cliente', celda: (v) => <Link to={`/clientes/${v.clienteId}`}>{n.cliente(v.clienteId)}</Link> },
           { titulo: 'Canal', celda: (v) => <CanalTag canal={v.canal} /> },
@@ -85,8 +87,14 @@ export default function Ventas() {
           { titulo: 'Estado', celda: (v) => <EstadoVentaBadge v={v} /> },
           { titulo: 'Cobro', celda: (v) => <CobroBadge v={v} /> },
           { titulo: 'Total', clase: 'num', celda: (v) => <b>{soles(v.total)}</b> },
-          { titulo: '', clase: 'acc', celda: (v) => <Link className="btn-ico" to={`/ventas/${v.id}`} aria-label="Ver detalle"><Icon name="eye" size={15} /></Link> },
+          { titulo: '', clase: 'acc', celda: (v) => (
+            <span className="fila" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap', gap: 6 }}>
+              {v.estado !== 'ANULADA' && <button className="btn borde chico hover-rojo" onClick={() => setEditar(v)} aria-label={`Editar la venta ${v.numero}`}><Icon name="edit" size={14} /> Editar</button>}
+              <Link className="btn-ico" to={`/ventas/${v.id}`} aria-label="Ver detalle" title="Ver detalle"><Icon name="eye" size={15} /></Link>
+            </span>
+          ) },
         ]} />
+      {editar && <ComprobanteModal venta={editar} onClose={() => setEditar(null)} />}
     </>
   )
 }

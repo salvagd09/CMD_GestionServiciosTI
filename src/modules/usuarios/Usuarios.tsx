@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { InputContrasena } from '../../components/CampoContrasena'
 import { Icon } from '../../components/Icon'
 import { Migas } from '../../components/Layout'
 import { Aviso, Badge, Campo, Modal, Tabla, TituloPagina } from '../../components/ui'
@@ -10,7 +11,7 @@ import { usuariosActivos, type UsuarioInput } from '../../services/usuarios'
 
 const DESCRIPCION_PERMISO: Record<string, string> = {
   'dashboard.ver': 'Ver panel de inicio', 'clientes.ver': 'Consultar clientes e historial', 'clientes.editar': 'Registrar / actualizar clientes',
-  'catalogo.ver': 'Consultar catálogo y stock', 'productos.gestionar': 'Gestionar productos', 'inventario.gestionar': 'Gestionar inventario',
+  'inventario.reponer': 'Registrar reposición de stock', 'catalogo.ver': 'Consultar catálogo y stock', 'productos.gestionar': 'Gestionar productos', 'inventario.gestionar': 'Gestionar inventario',
   'ventas.registrar': 'Registrar ventas y solicitudes web', 'ventas.supervisar': 'Supervisar y anular ventas', 'pagos.validar': 'Registrar y validar abonos',
   'proformas.generar': 'Generar proformas', 'cotizaciones.generar': 'Generar cotizaciones a medida', 'reportes.ver': 'Consultar reportes',
   'usuarios.gestionar': 'Gestionar usuarios y roles', 'auditoria.ver': 'Ver auditoría', 'empresa.configurar': 'Configurar empresa y suscripción',
@@ -94,7 +95,7 @@ function UsuarioModal({ usuario, onClose }: { usuario?: Usuario; onClose: () => 
           </select>
         </Campo>
         {!enLinea && <Campo label={usuario ? 'Nueva contraseña' : 'Contraseña temporal'} req={!usuario} ayuda={usuario ? 'Déjalo vacío para mantener la actual.' : 'Mínimo 6 caracteres. El usuario debería cambiarla al ingresar.'}>
-          <input className="input" type="password" value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
+          <InputContrasena value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
         </Campo>}
         {(!enLinea || usuario) && <label className="check" style={{ alignSelf: 'end', paddingBottom: 10 }}><input type="checkbox" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} /> Usuario activo</label>}
       </div>
