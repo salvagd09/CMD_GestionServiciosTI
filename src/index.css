@@ -382,9 +382,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .login-form { display: grid; place-items: center; padding: 40px 24px; }
 .login-form form { width: min(420px, 100%); display: grid; gap: 16px; }
 .login-form h2 { text-transform: uppercase; font-size: 24px; }
-.demo-cuentas { display: grid; gap: 8px; }
-.demo-cuentas button { display: flex; justify-content: space-between; align-items: center; border: 1px dashed #cfcfcf; background: #fafafa; padding: 9px 12px; cursor: pointer; text-align: left; border-radius: var(--radio); }
-.demo-cuentas button:hover { border-color: var(--azul-link); background: var(--info-bg); }
+.demo-entrar { display: grid; gap: 6px; }
+.demo-entrar .btn { width: 100%; justify-content: center; padding: 14px 18px; }
+.demo-entrar small + .btn { margin-top: 10px; }
 .login-enlaces { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .login-enlaces button { background: none; border: 0; padding: 0; color: var(--azul-link); cursor: pointer; font: inherit; }
 .login-enlaces button:hover { text-decoration: underline; }
@@ -443,6 +443,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .grid-3 { grid-template-columns: 1fr 1fr; }
   .login-cuerpo { grid-template-columns: 1fr; }
   .login-lado { padding: 36px 24px; }
+  .login-form:has(.demo-entrar) { order: -1; } /* en la demo, los botones de ingreso van primero */
 }
 @media (max-width: 680px) {
   .grid-2, .grid-3, .grid-4, .form-grid, .form-grid.tres { grid-template-columns: 1fr; }
