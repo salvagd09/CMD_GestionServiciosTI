@@ -28,7 +28,7 @@ export default function ClienteDetalle({ id }: { id: string }) {
       <Migas items={[{ etiqueta: 'Clientes', to: '/clientes' }, { etiqueta: c.nombre }]} />
       <TituloPagina titulo={c.nombre} sub={`${c.tipoDoc} ${c.numDoc} · Cliente desde ${fecha(c.creadoEn)}`}
         acciones={<>
-          {puede('clientes.editar') && <button className="btn borde" onClick={() => setEditar(true)}><Icon name="edit" size={15} /> Editar</button>}
+          {puede('clientes.editar') && <button className="btn borde hover-rojo" onClick={() => setEditar(true)}><Icon name="edit" size={15} /> Editar</button>}
           {puede('cotizaciones.generar') && <Link className="btn borde" to={`/cotizaciones/nueva?cliente=${c.id}`}><Icon name="ruler" size={15} /> Cotización</Link>}
           {puede('proformas.generar') && <Link className="btn borde" to={`/proformas/nueva?cliente=${c.id}`}><Icon name="file" size={15} /> Proforma</Link>}
           {puede('ventas.registrar') && <Link className="btn" to={`/ventas/nueva?cliente=${c.id}`}><Icon name="plus" size={15} /> Venta</Link>}

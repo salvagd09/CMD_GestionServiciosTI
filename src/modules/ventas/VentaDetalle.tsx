@@ -7,6 +7,7 @@ import { nombreDe, useApp } from '../../core/AppContext'
 import { DESTINOS, fecha, fechaHora, METODOS, round2, soles } from '../../core/format'
 import { Link } from '../../core/router'
 import { abonoRequerido, pagado, porValidar, saldo, subtotal } from '../../services/ventas'
+import { ComprobanteModal } from './ComprobanteModal'
 import { RegistrarPagoModal, ValidarPagoModal } from '../pagos/PagoModal'
 
 export default function VentaDetalle({ id }: { id: string }) {
@@ -17,7 +18,7 @@ export default function VentaDetalle({ id }: { id: string }) {
   const [validar, setValidar] = useState<string | null>(null)
   const [anular, setAnular] = useState(false)
   const [motivo, setMotivo] = useState('')
-  const [comp, setComp] = useState<string | null>(null)
+  const [editar, setEditar] = useState(false)
   if (!v) return <Vacio texto="La venta no existe." />
   const cli = db.clientes.find((c) => c.id === v.clienteId)
   const cot = db.cotizaciones.find((c) => c.id === v.cotizacionId)
@@ -72,7 +73,7 @@ export default function VentaDetalle({ id }: { id: string }) {
                 <dt>Origen</dt><dd>{cot ? <Link to={`/cotizaciones/${cot.id}`}>Cotización {cot.numero}</Link> : pf ? <Link to={`/proformas/${pf.id}`}>Proforma {pf.numero}</Link> : 'Catálogo'}</dd>
                 <dt>Comprobante SUNAT</dt>
                 <dd className="fila">{v.comprobanteSunat || <span className="texto-sec">Sin registrar</span>}
-                  {v.estado !== 'ANULADA' && <button className="btn texto chico" onClick={() => setComp(v.comprobanteSunat)}><Icon name="edit" size={13} /></button>}</dd>
+                  {v.estado !== 'ANULADA' && <button className="btn borde chico hover-rojo" onClick={() => setEditar(true)}><Icon name="edit" size={14} /> Editar</button>}</dd>
               </dl>
             </div>
             {v.notas && v.estado !== 'ANULADA' && <p className="texto-sec" style={{ marginBottom: 0 }}>Notas: {v.notas}</p>}
@@ -156,15 +157,7 @@ export default function VentaDetalle({ id }: { id: string }) {
           <Campo label="Motivo" req><textarea className="textarea" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Campo>
         </Modal>
       )}
-      {comp !== null && (
-        <Modal titulo="Comprobante emitido en SUNAT" onClose={() => setComp(null)}
-          pie={<><button className="btn borde" onClick={() => setComp(null)}>Cancelar</button>
-            <button className="btn" onClick={async () => { if (await ejecutar((a) => a.actualizarComprobante(v.id, comp ?? ''), 'Comprobante registrado.')) setComp(null) }}>Guardar</button></>}>
-          <Campo label="Serie y número" ayuda="El sistema no emite comprobantes; solo guarda la referencia de la boleta o factura emitida en SUNAT.">
-            <input className="input" value={comp} onChange={(e) => setComp(e.target.value)} placeholder="B001-000123" />
-          </Campo>
-        </Modal>
-      )}
+      {editar && <ComprobanteModal venta={v} onClose={() => setEditar(false)} />}
     </>
   )
 }
