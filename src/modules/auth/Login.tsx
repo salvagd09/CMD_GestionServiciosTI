@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon'
 import { Logo } from '../../components/Layout'
 import { Aviso, Campo } from '../../components/ui'
 import { useApp } from '../../core/AppContext'
-import { ROLES } from '../../core/format'
+import type { Rol } from '../../core/types'
 import { cambiarContrasena, crearCuentaInvitada, enviarRecuperacion } from '../../data/remoto'
 
 type Vista = 'ingresar' | 'crear' | 'recuperar' | 'nueva'
@@ -27,8 +27,16 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  // En la demo se entra con un clic; el formulario queda como opción secundaria
+  const [conFormulario, setConFormulario] = useState(enLinea)
 
   const cambiarVista = (v: Vista) => { setVista(v); setError(null); setMensaje(null); setPassword(''); setPassword2('') }
+
+  /** Solo modo demostración: entra con la primera cuenta activa de ese rol. */
+  const entrarDemo = async (rol: Rol) => {
+    const u = db.usuarios.find((x) => x.rol === rol && x.activo)
+    setError(u ? await login(db.empresa.codigo, u.email, u.password) : 'No hay una cuenta activa con ese rol en la demo.')
+  }
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -79,11 +87,20 @@ export default function Login() {
         <section className="login-form">
           <form onSubmit={enviar}>
             <div>
-              <h2>{TITULOS[vista][0]}</h2>
-              <p className="texto-sec" style={{ margin: '6px 0 0' }}>{TITULOS[vista][1]}</p>
+              <h2>{enLinea ? TITULOS[vista][0] : 'Prueba la demo'}</h2>
+              <p className="texto-sec" style={{ margin: '6px 0 0' }}>{enLinea ? TITULOS[vista][1] : 'Elige un perfil para entrar. No necesitas registrarte y todos los datos son ficticios.'}</p>
             </div>
             {error && <Aviso tono="err" titulo={error} />}
             {mensaje && <Aviso tono="ok" titulo={mensaje} />}
+            {!enLinea && (
+              <div className="demo-entrar">
+                <button type="button" className="btn" onClick={() => entrarDemo('ADMIN')}><Icon name="lock" size={16} /> Entrar como administrador</button>
+                <small className="texto-sec">Reportes, inventario, productos, usuarios y supervisión de ventas.</small>
+                <button type="button" className="btn azul" onClick={() => entrarDemo('VENDEDOR')}><Icon name="user" size={16} /> Entrar como vendedor</button>
+                <small className="texto-sec">Ventas, pagos, clientes, proformas y cotizaciones a medida.</small>
+              </div>
+            )}
+            {conFormulario && <>
             {vista === 'ingresar' && (
               <Campo label="Código de empresa" req ayuda="Identifica a tu empresa dentro de la plataforma.">
                 <input className="input" value={empresa} onChange={(e) => setEmpresa(e.target.value)} autoComplete="organization" required />
@@ -109,6 +126,7 @@ export default function Login() {
               {enviando ? 'Procesando…' : vista === 'ingresar' ? 'Ingresar' : vista === 'crear' ? 'Crear cuenta' : vista === 'recuperar' ? 'Enviar enlace' : 'Guardar contraseña'}
               {!enviando && <Icon name="arrowRight" size={16} />}
             </button>
+            </>}
             {enLinea && vista !== 'nueva' && (
               <div className="login-enlaces">
                 {vista === 'ingresar'
@@ -117,14 +135,8 @@ export default function Login() {
               </div>
             )}
             {!enLinea && (
-              <div className="demo-cuentas">
-                <small className="texto-sec">Cuentas de demostración (clic para completar):</small>
-                {db.usuarios.filter((u) => u.activo).slice(0, 3).map((u) => (
-                  <button type="button" key={u.id} onClick={() => { setEmail(u.email); setPassword(u.password); setError(null) }}>
-                    <span><b>{u.nombre}</b><br /><small className="texto-sec">{u.email}</small></span>
-                    <span className={`badge ${u.rol === 'ADMIN' ? 'err' : 'info'}`}>{ROLES[u.rol]}</span>
-                  </button>
-                ))}
+              <div className="login-enlaces">
+                <button type="button" onClick={() => { setConFormulario(!conFormulario); setError(null) }}>{conFormulario ? 'Ocultar el formulario' : 'Ingresar con correo y contraseña'}</button>
               </div>
             )}
             <span className={`modo-conexion ${enLinea ? 'en-linea' : ''}`}>{enLinea ? 'Conectado al servidor (Supabase)' : 'Modo demostración: datos guardados solo en este navegador'}</span>

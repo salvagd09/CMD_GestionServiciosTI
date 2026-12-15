@@ -25,7 +25,12 @@ Cuentas de demostración (código de empresa `consorcio-diaz`):
 
 Sin configuración, la app funciona en **modo demostración**: los datos se guardan en el `localStorage`
 del navegador y desde **Mi cuenta → Empresa y suscripción** se pueden descargar/restaurar respaldos o
-volver a los datos demo.
+volver a los datos demo. El login muestra dos botones para entrar como administrador o vendedor con un clic.
+
+### Publicar la demo en Render
+
+**New → Static Site**, rama `main`, Build Command `npm ci && npm run build`, Publish Directory `dist` y **sin**
+variables `VITE_SUPABASE_*`. Cada visitante trabaja con sus propios datos ficticios, guardados en su navegador.
 
 ## Conectar con Supabase (PostgreSQL)
 
